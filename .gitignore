@@ -1,6 +1,7 @@
 /config/config.php
 /config/config.local.php
 /config/installed.lock
+/config/instalacion.lock
 /sessions_temp/*
 !/sessions_temp/.gitkeep
 /logs/*

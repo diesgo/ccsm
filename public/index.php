@@ -8,6 +8,16 @@ if (isset($_GET['url']) && trim((string) $_GET['url'], '/') === 'install.php') {
     exit;
 }
 
+if (!is_file(dirname(__DIR__) . '/config/config.php')) {
+    $scriptName = str_replace('\\', '/', $_SERVER['SCRIPT_NAME'] ?? '/index.php');
+    $publicEntry = '/public/index.php';
+    $appPath = substr($scriptName, -strlen($publicEntry)) === $publicEntry
+        ? substr($scriptName, 0, -strlen($publicEntry))
+        : rtrim(dirname($scriptName), '/');
+    header('Location: ' . $appPath . '/install.php', true, 302);
+    exit;
+}
+
 // 🌟 APERTURA DE BÚFER OBLIGATORIA: Empaqueta el HTML para evitar pantallas en blanco en red
 if (session_status() === PHP_SESSION_NONE) {
     ob_start(); 

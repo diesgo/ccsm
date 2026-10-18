@@ -42,14 +42,25 @@ if (!isset($titulo)) {
 
     <!-- /src/Views/layout/main.php -->
     <style>
-        /* Estilos personalizados locales para los efectos hover del menú corporativo */
+        /* Estilos locales para mantener legibles los enlaces de navegación. */
         .nav-link-custom {
-            transition: color 0.2s ease-in-out !important;
+            border-radius: 0.375rem;
+            transition: background-color 0.2s ease-in-out, color 0.2s ease-in-out !important;
         }
 
-        .nav-link-custom:hover {
+        .nav-link-custom:hover,
+        .nav-link-custom:focus-visible {
+            background-color: rgba(255, 255, 255, 0.12);
             color: #ffffff !important;
-            /* Pasa de gris atenuado a blanco puro */
+        }
+
+        .nav-section-label {
+            color: #6c757d;
+            font-size: 0.75rem;
+            font-weight: 700;
+            letter-spacing: 0.04em;
+            padding: 0.5rem 1rem 0.25rem;
+            text-transform: uppercase;
         }
 
         .btn-admin-custom {
@@ -94,88 +105,87 @@ if (!isset($titulo)) {
 
                 <?php if (isset($_SESSION['user_id'])): ?>
                     <?php
-                    // El administrador supremo (ID 1) mantiene inmunidad, los demás pasan estrictamente por la aduana de llaves
-                    $esAdminSupremo = (intval($_SESSION['user_id'] ?? 0) === 1);
+                    $perfilId = intval($_SESSION['perfil_id'] ?? 0);
+                    $esAdministrador = $perfilId === 1;
+                    $permisos = $_SESSION['permisos'] ?? [];
+                    $mostrarCatalogo = $esAdministrador
+                        || intval($permisos['ver_proveedores'] ?? 0) === 1
+                        || intval($permisos['ver_categorias'] ?? 0) === 1
+                        || intval($permisos['ver_productos'] ?? 0) === 1
+                        || intval($permisos['ver_cuotas'] ?? 0) === 1;
+                    $mostrarCompras = $esAdministrador || $perfilId === 5;
                     ?>
 
-                    <!-- Menú Principal Izquierdo: Guiado al 100% por tu Matriz de Permisos en Plural -->
-                    <ul class="navbar-nav me-auto mb-2 mb-lg-0 align-items-center gap-1 gap-lg-2">
-                        
-                        <!-- 1. Panel General: Solo para el Administrador Supremo o el Perfil 1 -->
-                        <?php if (intval($_SESSION['perfil_id'] ?? 0) === 1): ?>
+                    <ul class="navbar-nav me-auto mb-2 mb-lg-0 align-items-lg-center gap-1">
+                        <?php if ($perfilId !== 5): ?>
                             <li class="nav-item">
-                                <a class="nav-link text-white-50 px-3 fw-semibold nav-link-custom" href="<?php echo htmlspecialchars(rtrim(URL_ROOT, '/') . '/', ENT_QUOTES, 'UTF-8'); ?>"><i class="fas fa-chart-pie me-1"></i> Panel</a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link text-white-50 px-3 fw-semibold nav-link-custom" href="<?php echo URL_ROOT; ?>/informes"><i class="bi bi-bar-chart-line me-1" aria-hidden="true"></i> Informes</a>
-                            </li>
-                        <?php endif; ?>
-
-                        <!-- 2. El Dispensario TPV: Oculto para compras (Perfil 5), visible si tiene ver_socios o ver_productos -->
-                        <?php if (intval($_SESSION['perfil_id'] ?? 0) !== 5): ?>
-                            <li class="nav-item">
-                                <a class="nav-link text-white-50 px-3 fw-semibold nav-link-custom" href="<?php echo URL_ROOT; ?>/dispensario"><i class="fas fa-cash-register me-1"></i> Dispensario</a>
-                            </li>
-                        <?php endif; ?>
-
-                        <!-- 3. Acceso Directo al Listado de Socios (Visible para Ventas, Caja y Admin) -->
-                        <?php if (intval($_SESSION['perfil_id'] ?? 0) === 1 || intval($_SESSION['permisos']['ver_socios'] ?? 0) === 1): ?>
-                            <li class="nav-item">
-                                <a class="nav-link text-white-50 px-3 fw-semibold nav-link-custom" href="<?php echo URL_ROOT; ?>/socios"><i class="fas fa-users me-1"></i> Socios y Miembros</a>
-                            </li>
-                        <?php endif; ?>
-
-                        <!-- 🌟 4. DESPLEGABLE DE ADMINISTRACIÓN ADAPTATIVO POR LLAVES SQL -->
-                        <?php if (
-                            intval($_SESSION['perfil_id'] ?? 0) === 1 || 
-                            intval($_SESSION['permisos']['ver_proveedores'] ?? 0) === 1 || 
-                            intval($_SESSION['permisos']['ver_categorias'] ?? 0) === 1 || 
-                            intval($_SESSION['permisos']['ver_productos'] ?? 0) === 1 ||
-                            intval($_SESSION['permisos']['ver_cuotas'] ?? 0) === 1
-                        ): ?>
-                            <li class="nav-item dropdown">
-                                <a class="nav-link dropdown-toggle fw-bold d-flex align-items-center gap-1 py-2 px-3" href="#" id="navbarAdmin" role="button" data-bs-toggle="dropdown" aria-expanded="false" style="color: #ffc107 !important;">
-                                    <i class="bi bi-gear-fill text-warning"></i> Administración
+                                <a class="nav-link text-white-50 px-3 fw-semibold nav-link-custom" href="<?php echo URL_ROOT; ?>/dispensario">
+                                    <i class="fas fa-cash-register me-1" aria-hidden="true"></i> Dispensario
                                 </a>
-                                <ul class="dropdown-menu dropdown-menu-end shadow border-0" aria-labelledby="navbarAdmin">
-                                    
-                                    <!-- Accesos Granulares del Catálogo Mapeados con tu Base de Datos -->
-                                    <?php if (intval($_SESSION['perfil_id'] ?? 0) === 1 || intval($_SESSION['permisos']['ver_proveedores'] ?? 0) === 1): ?>
-                                        <li><a class="dropdown-item fw-semibold text-dark" href="<?php echo URL_ROOT; ?>/proveedores"><i class="fas fa-truck text-muted me-2"></i> Proveedores</a></li>
-                                    <?php endif; ?>
+                            </li>
+                        <?php endif; ?>
 
-                                    <?php if (intval($_SESSION['perfil_id'] ?? 0) === 1 || intval($_SESSION['permisos']['ver_categorias'] ?? 0) === 1): ?>
-                                        <li><a class="dropdown-item fw-semibold text-dark" href="<?php echo URL_ROOT; ?>/categorias"><i class="fas fa-th-list text-muted me-2"></i> Categorías</a></li>
-                                    <?php endif; ?>
+                        <?php if ($esAdministrador || intval($permisos['ver_socios'] ?? 0) === 1): ?>
+                            <li class="nav-item">
+                                <a class="nav-link text-white-50 px-3 fw-semibold nav-link-custom" href="<?php echo URL_ROOT; ?>/socios">
+                                    <i class="fas fa-users me-1" aria-hidden="true"></i> Socios
+                                </a>
+                            </li>
+                        <?php endif; ?>
 
-                                    <?php if (intval($_SESSION['perfil_id'] ?? 0) === 1 || intval($_SESSION['permisos']['ver_productos'] ?? 0) === 1): ?>
-                                        <li><a class="dropdown-item fw-semibold text-dark" href="<?php echo URL_ROOT; ?>/productos"><i class="fas fa-boxes text-muted me-2"></i> Productos e Inventario</a></li>
-                                    <?php endif; ?>
+                        <?php if ($esAdministrador): ?>
+                            <li class="nav-item">
+                                <a class="nav-link text-white-50 px-3 fw-semibold nav-link-custom" href="<?php echo URL_ROOT; ?>/informes">
+                                    <i class="bi bi-bar-chart-line me-1" aria-hidden="true"></i> Informes
+                                </a>
+                            </li>
+                        <?php endif; ?>
 
-                                    <!-- Acceso Directo al Mantenimiento de Tarifas, guiado por su propia llave RBAC (ver_cuotas) -->
-                                    <?php if (intval($_SESSION['perfil_id'] ?? 0) === 1 || intval($_SESSION['permisos']['ver_cuotas'] ?? 0) === 1): ?>
-                                        <li><a class="dropdown-item fw-bold text-warning-custom text-dark" href="<?php echo URL_ROOT; ?>/cuotas"><i class="fas fa-hand-holding-usd text-muted me-2"></i> Configurar Cuotas</a></li>
-                                    <?php endif; ?>
-
-                                    <!-- Logística de Entradas y Suministro (Oculto para mostrador raso) -->
-                                    <?php if (intval($_SESSION['perfil_id'] ?? 0) === 1 || intval($_SESSION['perfil_id'] ?? 0) === 5): ?>
-                                        <li><hr class="dropdown-divider"></li>
-                                        <li class="dropdown-header text-uppercase small fw-bold text-success" style="font-size: 9px; letter-spacing: 0.5px;">Control de Almacén</li>
-                                        <li><a class="dropdown-item fw-bold text-dark" href="<?php echo URL_ROOT; ?>/compras"><i class="bi bi-boxes text-success me-2"></i> Histórico de Compras</a></li>
-                                        <li><a class="dropdown-item fw-bold text-dark" href="<?php echo URL_ROOT; ?>/compras/crear"><i class="bi bi-file-earmark-plus-fill text-primary me-2"></i> Registrar Albarán</a></li>
-                                    <?php endif; ?>
-
-                                    <!-- Bloque Crítico: Restringido estrictamente al Administrador del local -->
-                                    <?php if (intval($_SESSION['perfil_id'] ?? 0) === 1): ?>
-                                        <li><hr class="dropdown-divider"></li>
-                                        <?php if (!Demo::activa()): ?>
-                                            <li><a class="dropdown-item fw-semibold" href="<?php echo URL_ROOT; ?>/contacto/bandeja"><i class="bi bi-envelope me-2" aria-hidden="true"></i> Mensajes de contacto</a></li>
+                        <?php if ($mostrarCatalogo || $mostrarCompras): ?>
+                            <li class="nav-item dropdown">
+                                <a class="nav-link dropdown-toggle fw-bold d-flex align-items-center gap-1 py-2 px-3 nav-link-custom" href="#" id="navbarInventario" role="button" data-bs-toggle="dropdown" aria-expanded="false" style="color: #ffc107 !important;">
+                                    <i class="bi bi-box-seam text-warning" aria-hidden="true"></i> Inventario
+                                </a>
+                                <ul class="dropdown-menu shadow border-0" aria-labelledby="navbarInventario">
+                                    <?php if ($mostrarCatalogo): ?>
+                                        <li><h6 class="nav-section-label">Catálogo</h6></li>
+                                        <?php if ($esAdministrador || intval($permisos['ver_productos'] ?? 0) === 1): ?>
+                                            <li><a class="dropdown-item fw-semibold text-dark" href="<?php echo URL_ROOT; ?>/productos"><i class="fas fa-boxes text-muted me-2" aria-hidden="true"></i> Productos</a></li>
                                         <?php endif; ?>
-                                        <li class="dropdown-header text-uppercase small fw-bold text-danger" style="font-size: 9px; letter-spacing: 0.5px;">Configuración Crítica</li>
-                                        <li><a class="dropdown-item fw-semibold text-danger" href="<?php echo URL_ROOT; ?>/personal"><i class="fas fa-user-shield me-2"></i> Personal y Usuarios</a></li>
-                                        <li><a class="dropdown-item fw-semibold text-danger" href="<?php echo URL_ROOT; ?>/roles"><i class="fas fa-user-tag me-2"></i> Roles y Permisos</a></li>
-                                        <li><a class="dropdown-item fw-semibold text-danger" href="<?php echo URL_ROOT; ?>/configuracion"><i class="fas fa-sliders-h me-2"></i> Opciones del Sistema</a></li>
+                                        <?php if ($esAdministrador || intval($permisos['ver_categorias'] ?? 0) === 1): ?>
+                                            <li><a class="dropdown-item fw-semibold text-dark" href="<?php echo URL_ROOT; ?>/categorias"><i class="fas fa-th-list text-muted me-2" aria-hidden="true"></i> Categorías</a></li>
+                                        <?php endif; ?>
+                                        <?php if ($esAdministrador || intval($permisos['ver_proveedores'] ?? 0) === 1): ?>
+                                            <li><a class="dropdown-item fw-semibold text-dark" href="<?php echo URL_ROOT; ?>/proveedores"><i class="fas fa-truck text-muted me-2" aria-hidden="true"></i> Proveedores</a></li>
+                                        <?php endif; ?>
+                                        <?php if ($esAdministrador || intval($permisos['ver_cuotas'] ?? 0) === 1): ?>
+                                            <li><a class="dropdown-item fw-bold text-dark" href="<?php echo URL_ROOT; ?>/cuotas"><i class="fas fa-hand-holding-usd text-muted me-2" aria-hidden="true"></i> Cuotas</a></li>
+                                        <?php endif; ?>
                                     <?php endif; ?>
+
+                                    <?php if ($mostrarCompras): ?>
+                                        <?php if ($mostrarCatalogo): ?><li><hr class="dropdown-divider"></li><?php endif; ?>
+                                        <li><h6 class="nav-section-label">Compras</h6></li>
+                                        <li><a class="dropdown-item fw-bold text-dark" href="<?php echo URL_ROOT; ?>/compras"><i class="bi bi-boxes text-success me-2" aria-hidden="true"></i> Historial de compras</a></li>
+                                        <li><a class="dropdown-item fw-bold text-dark" href="<?php echo URL_ROOT; ?>/compras/crear"><i class="bi bi-file-earmark-plus-fill text-primary me-2" aria-hidden="true"></i> Registrar compra</a></li>
+                                    <?php endif; ?>
+                                </ul>
+                            </li>
+                        <?php endif; ?>
+
+                        <?php if ($esAdministrador): ?>
+                            <li class="nav-item dropdown">
+                                <a class="nav-link dropdown-toggle fw-bold d-flex align-items-center gap-1 py-2 px-3 nav-link-custom" href="#" id="navbarSistema" role="button" data-bs-toggle="dropdown" aria-expanded="false" style="color: #ffc107 !important;">
+                                    <i class="bi bi-gear-fill text-warning" aria-hidden="true"></i> Sistema
+                                </a>
+                                <ul class="dropdown-menu dropdown-menu-end shadow border-0" aria-labelledby="navbarSistema">
+                                    <?php if (!Demo::activa()): ?>
+                                        <li><a class="dropdown-item" href="<?php echo URL_ROOT; ?>/contacto/bandeja"><i class="bi bi-envelope me-2" aria-hidden="true"></i> Mensajes de contacto</a></li>
+                                        <li><hr class="dropdown-divider"></li>
+                                    <?php endif; ?>
+                                    <li><a class="dropdown-item fw-semibold text-danger" href="<?php echo URL_ROOT; ?>/personal"><i class="fas fa-user-shield me-2" aria-hidden="true"></i> Personal y usuarios</a></li>
+                                    <li><a class="dropdown-item fw-semibold text-danger" href="<?php echo URL_ROOT; ?>/roles"><i class="fas fa-user-tag me-2" aria-hidden="true"></i> Roles y permisos</a></li>
+                                    <li><a class="dropdown-item fw-semibold text-danger" href="<?php echo URL_ROOT; ?>/configuracion"><i class="fas fa-sliders-h me-2" aria-hidden="true"></i> Opciones del sistema</a></li>
                                 </ul>
                             </li>
                         <?php endif; ?>

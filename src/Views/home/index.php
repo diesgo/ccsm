@@ -6,6 +6,7 @@ $capitalMonederos = $capitalMonederos ?? 0.00;
 $cajaDiaria = $cajaDiaria ?? 0.00;
 $datosGrafico = $datosGrafico ?? [];
 $categoriasStats = $ventas_categorias ?? []; 
+$gruposAdministracion = $gruposAdministracion ?? [];
 
 // Mapeamos los meses y totales para el array de Chart.js (Gráfico de Barras)
 $mesesLabels = [];
@@ -24,12 +25,37 @@ foreach ($categoriasStats as $cat) {
 }
 ?>
 
-<!-- 🌟 SOLUCIÓN MAESTRA: Cargamos la librería al principio para que esté disponible en toda la página -->
-<script src="<?php echo URL_ROOT; ?>/js/chart.js"></script>
-
 <div class="mb-4">
-    <h2 class="fw-bold text-dark mb-1"><i class="fas fa-chart-pie text-success me-2"></i>Dashboard Operativo Financiero</h2>
-    <p class="text-muted mb-0"><?php echo htmlspecialchars($mensaje ?? 'Balances reales en mostrador.', ENT_QUOTES, 'UTF-8'); ?></p>
+    <h2 class="fw-bold text-dark mb-1"><i class="bi bi-grid-1x2-fill text-success me-2" aria-hidden="true"></i>Administración del club</h2>
+    <p class="text-muted mb-0">Accede directamente a las tareas de administración que tienes asignadas.</p>
+</div>
+
+<div class="row g-3 mb-4">
+    <?php foreach ($gruposAdministracion as $grupo => $items): ?>
+        <section class="col-12 col-md-6 col-xl-3" aria-labelledby="admin-grupo-<?php echo htmlspecialchars(strtolower($grupo), ENT_QUOTES, 'UTF-8'); ?>">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-header bg-white border-bottom py-3">
+                    <h3 id="admin-grupo-<?php echo htmlspecialchars(strtolower($grupo), ENT_QUOTES, 'UTF-8'); ?>" class="h6 fw-bold text-dark mb-0"><?php echo htmlspecialchars($grupo, ENT_QUOTES, 'UTF-8'); ?></h3>
+                </div>
+                <div class="list-group list-group-flush">
+                    <?php foreach ($items as $item): ?>
+                        <a class="list-group-item list-group-item-action d-flex align-items-center gap-3 py-3" href="<?php echo htmlspecialchars(rtrim(URL_ROOT, '/') . $item['url'], ENT_QUOTES, 'UTF-8'); ?>">
+                            <i class="bi <?php echo htmlspecialchars($item['icon'], ENT_QUOTES, 'UTF-8'); ?> text-success fs-5" aria-hidden="true"></i>
+                            <span class="fw-semibold"><?php echo htmlspecialchars($item['label'], ENT_QUOTES, 'UTF-8'); ?></span>
+                            <i class="bi bi-arrow-right ms-auto text-muted" aria-hidden="true"></i>
+                        </a>
+                    <?php endforeach; ?>
+                </div>
+            </div>
+        </section>
+    <?php endforeach; ?>
+</div>
+
+<?php if (!empty($mostrarResumen)): ?>
+<script src="<?php echo URL_ROOT; ?>/js/chart.js"></script>
+<div class="mb-3">
+    <h2 class="h4 fw-bold text-dark mb-1"><i class="fas fa-chart-pie text-success me-2"></i>Resumen del club</h2>
+    <p class="text-muted mb-0"><?php echo htmlspecialchars($mensaje ?? '', ENT_QUOTES, 'UTF-8'); ?></p>
 </div>
 
 <!-- 1. TARJETAS DE INDICADORES EN CALIENTE (KPIs) -->
@@ -277,3 +303,4 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 });
 </script>
+<?php endif; ?>

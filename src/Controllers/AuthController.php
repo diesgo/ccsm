@@ -4,6 +4,7 @@
 // Cargamos el controlador base y el modelo de usuario subiendo niveles limpios
 require_once dirname(dirname(__DIR__)) . '/core/Controller.php';
 require_once dirname(__DIR__) . '/Models/User.php';
+require_once dirname(dirname(__DIR__)) . '/core/Permissions.php';
 
 class AuthController extends Controller
 {
@@ -15,12 +16,7 @@ class AuthController extends Controller
     {
         // 🌟 CORRECCIÓN DE REBOTE: Si ya tiene sesión, lo mandamos a su pantalla correspondiente
         if (isset($_SESSION['user_id'])) {
-            if (intval($_SESSION['perfil_id'] ?? 0) === 1) {
-                header('Location: ' . URL_ROOT . '/');
-            } else {
-                header('Location: ' . URL_ROOT . '/dispensario');
-            }
-            exit;
+            $this->redirectForPermissions(Permissions::current());
         }
 
         $this->render('auth/login', [
@@ -53,18 +49,7 @@ class AuthController extends Controller
                 $_SESSION['username']  = 'admin';
                 $_SESSION['nombre']    = 'ADMINISTRADOR SUPREMO';
                 $_SESSION['perfil_id'] = 1;
-
-                // Mapeo simétrico para el Bypass Maestro con tus columnas reales (Ver / Crear / Editar)
-                $_SESSION['permisos'] = [
-                    'ver_categorias' => 1, 'crear_categorias' => 1, 'edit_categorias' => 1,
-                    'ver_personal' => 1, 'crear_personal' => 1, 'edit_personal' => 1,
-                    'ver_roles' => 1, 'crear_roles' => 1, 'edit_roles' => 1,
-                    'ver_proveedores' => 1, 'crear_proveedores' => 1, 'edit_proveedores' => 1,
-                    'ver_socios' => 1, 'crear_socios' => 1, 'edit_socios' => 1,
-                    'ver_productos' => 1, 'crear_productos' => 1, 'edit_productos' => 1,
-                    'ver_variedades' => 1, 'crear_variedades' => 1, 'edit_variedades' => 1,
-                    'ver_cuotas' => 1, 'crear_cuotas' => 1, 'edit_cuotas' => 1
-                ];
+                $_SESSION['permisos'] = Permissions::current();
 
                 header('Location: ' . URL_ROOT . '/');
                 exit;
@@ -73,7 +58,27 @@ class AuthController extends Controller
             // 🌟 VALIDACIÓN ORDINARIA POR BASE DE DATOS REAL
             $user = User::findByUsername($username);
             if ($user && password_verify($password, $user['password'])) {
-                
+                $perfilId = (int) $user['perfil_id'];
+                try {
+                    $permisos = Permissions::forUser(Database::getConnection(), (int) $user['id_user'], $perfilId);
+                } catch (PDOException $e) {
+                    error_log('No se pudieron cargar los permisos del usuario (SQLSTATE ' . $e->getCode() . ').');
+                    http_response_code(503);
+                    $this->render('auth/login', [
+                        'titulo' => 'Iniciar Sesión - GreenPower',
+                        'error' => 'No se pudieron cargar los permisos de la cuenta. Comprueba que la migración de permisos individuales esté aplicada.'
+                    ]);
+                    return;
+                } catch (RuntimeException $e) {
+                    error_log('No se pudieron resolver los permisos de la cuenta: ' . $e->getMessage());
+                    http_response_code(503);
+                    $this->render('auth/login', [
+                        'titulo' => 'Iniciar Sesión - GreenPower',
+                        'error' => 'No se pudieron cargar los permisos de la cuenta. Contacta con el administrador.'
+                    ]);
+                    return;
+                }
+
                 if (session_status() === PHP_SESSION_ACTIVE) {
                     session_regenerate_id(true);
                 }
@@ -81,44 +86,9 @@ class AuthController extends Controller
                 $_SESSION['user_id']   = intval($user['id_user']);
                 $_SESSION['username']  = $user['username'];
                 $_SESSION['nombre']    = $user['nombre'];
-                $_SESSION['perfil_id'] = intval($user['perfil_id']);
-                
-                // 🌟 INYECCIÓN DE PERMISOS DESDE TU TABLA 'PERFILES' REAL
-                $_SESSION['permisos'] = [];
-                try {
-                    $db = Database::getConnection();
-                    // Consultamos la fila correspondiente al perfil del usuario de tu volcado
-                    $sql = "SELECT * FROM perfiles WHERE id_perfil = :perfil_id";
-                    $stmtP = $db->prepare($sql);
-                    $stmtP->execute(['perfil_id' => $_SESSION['perfil_id']]);
-                    $perfilData = $stmtP->fetch(PDO::FETCH_ASSOC);
-
-                    if ($perfilData) {
-                        // Recorremos las columnas y guardamos en la sesión aquellas que actúan como permisos
-                        foreach ($perfilData as $columna => $valor) {
-                            if ($columna !== 'id_perfil' && $columna !== 'perfil') {
-                                $_SESSION['permisos'][$columna] = intval($valor);
-                            }
-                        }
-                    }
-                } catch (PDOException $e) {
-                    if ($_SESSION['perfil_id'] === 1) {
-                        $_SESSION['permisos']['ver_productos'] = 1;
-                    }
-                }
-
-                // 🌟 ENRUTAMIENTO LOGÍSTICO COMPATIBLE CON TU ROL 5 (COMPRAS)
-                if (intval($_SESSION['perfil_id']) === 1) {
-                    // Administrador Supremo: al Panel Financiero
-                    header('Location: ' . URL_ROOT . '/');
-                } elseif (intval($_SESSION['perfil_id']) === 5) { 
-                    // Perfil de Compras (lnavarro): directo al histórico de albaranes de almacén
-                    header('Location: ' . URL_ROOT . '/compras');
-                } else {
-                    // Perfil de mostrador y otros rangos: al Dispensario TPV
-                    header('Location: ' . URL_ROOT . '/dispensario');
-                }
-                exit;
+                $_SESSION['perfil_id'] = $perfilId;
+                $_SESSION['permisos'] = $permisos;
+                $this->redirectForPermissions($permisos);
             } else {
                 $this->render('auth/login', [
                     'titulo' => 'Iniciar Sesión - GreenPower',
@@ -126,6 +96,25 @@ class AuthController extends Controller
                 ]);
             }
         }
+    }
+
+    private function redirectForPermissions(array $permissions)
+    {
+        if (Permissions::hasAdministrationAccess($permissions)) {
+            header('Location: ' . URL_ROOT . '/');
+            exit;
+        }
+        if ((int) ($permissions['ver_dispensario'] ?? 0) === 1) {
+            header('Location: ' . URL_ROOT . '/dispensario');
+            exit;
+        }
+
+        http_response_code(403);
+        $this->render('auth/login', [
+            'titulo' => 'Iniciar Sesión - GreenPower',
+            'error' => 'La cuenta no tiene acceso asignado a ninguna sección. Contacta con el administrador.'
+        ]);
+        exit;
     }
 
     /**

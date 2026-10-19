@@ -76,30 +76,46 @@ class User
 
     //  * Registra un nuevo empleado de forma limpia en tu base de datos real
 
-    public static function save($data)
+    public static function save($data, array $overrides = [])
     {
-        try {
-            $db = Database::getConnection();
+        if ((int) ($data['perfil_id'] ?? 0) === 1) {
+            return false;
+        }
 
-            // 🌟 SINCRO TOTAL CON TU VOLCADO SQL: Eliminamos las columnas 'parrafos' y 'titulos' que no existen en la tabla users
+        $db = Database::getConnection();
+        try {
+            $db->beginTransaction();
+
             $sql = "INSERT INTO users (nombre, apellidos, email, username, password, perfil_id, activo) 
                     VALUES (:nombre, :apellidos, :email, :username, :password, :perfil_id, :activo)";
 
             $stmt = $db->prepare($sql);
-            return $stmt->execute($data);
+            $stmt->execute($data);
+            $userId = (int) $db->lastInsertId();
+            self::replacePermissionOverrides($db, $userId, $overrides);
+            $db->commit();
+            return true;
         } catch (PDOException $e) {
-            // Si en tus pruebas locales deseas auditar qué error te da MariaDB en pantalla, puedes descomentar la línea de abajo:
-            // die("Error SQL en inserción de usuarios: " . $e->getMessage());
+            if ($db->inTransaction()) {
+                $db->rollBack();
+            }
+            error_log('No se pudo guardar la cuenta y sus permisos individuales (SQLSTATE ' . $e->getCode() . ').');
             return false;
         }
     }
 
     //  * Actualiza los datos de un usuario (la contraseña es opcional)
 
-    public static function update($id, $data, $updatePassword = false)
+    public static function update($id, $data, $updatePassword = false, array $overrides = [])
     {
+        $user = self::find($id);
+        if (!$user || (int) $id === 1 || (int) ($user['perfil_id'] ?? 0) === 1 || (int) ($data['perfil_id'] ?? 0) === 1) {
+            return false;
+        }
+
+        $db = Database::getConnection();
         try {
-            $db = Database::getConnection();
+            $db->beginTransaction();
             $sql = "UPDATE users SET 
                         nombre = :nombre, 
                         apellidos = :apellidos, 
@@ -116,9 +132,42 @@ class User
 
             $data['id'] = $id;
             $stmt = $db->prepare($sql);
-            return $stmt->execute($data);
+            $stmt->execute($data);
+            self::replacePermissionOverrides($db, (int) $id, $overrides);
+            $db->commit();
+            return true;
         } catch (PDOException $e) {
+            if ($db->inTransaction()) {
+                $db->rollBack();
+            }
+            error_log('No se pudo actualizar la cuenta y sus permisos individuales (SQLSTATE ' . $e->getCode() . ').');
             return false;
+        }
+    }
+
+    public static function permissionOverrides($id)
+    {
+        $db = Database::getConnection();
+        $stmt = $db->prepare('SELECT permission_key, allowed FROM user_permission_overrides WHERE user_id = :id');
+        $stmt->execute(['id' => $id]);
+        $overrides = [];
+        foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
+            $overrides[$row['permission_key']] = (int) $row['allowed'];
+        }
+        return $overrides;
+    }
+
+    private static function replacePermissionOverrides(PDO $db, int $userId, array $overrides): void
+    {
+        $delete = $db->prepare('DELETE FROM user_permission_overrides WHERE user_id = :id');
+        $delete->execute(['id' => $userId]);
+        $insert = $db->prepare('INSERT INTO user_permission_overrides (user_id, permission_key, allowed) VALUES (:id, :permission, :allowed)');
+        foreach ($overrides as $permission => $allowed) {
+            $insert->execute([
+                'id' => $userId,
+                'permission' => $permission,
+                'allowed' => (int) $allowed,
+            ]);
         }
     }
 }

@@ -1,6 +1,7 @@
 <?php
 
 require_once ROOT_PATH . '/core/Controller.php';
+require_once ROOT_PATH . '/core/Permissions.php';
 require_once ROOT_PATH . '/src/Models/Informe.php';
 
 class InformeController extends Controller
@@ -36,7 +37,7 @@ class InformeController extends Controller
 
     public function index()
     {
-        if (intval($_SESSION['perfil_id'] ?? 0) !== 1) {
+        if (!Permissions::allows('ver_informes')) {
             http_response_code(403);
             echo 'Acceso restringido a informes.';
             return;

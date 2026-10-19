@@ -25,6 +25,11 @@ $perfiles = $perfiles ?? [];
             </div>
         <?php endif; ?>
 
+        <?php if (!empty($protegida)): ?>
+            <div class="alert alert-warning" role="status">
+                La cuenta de Administrador Maestro está protegida. Su perfil y sus permisos no se pueden modificar desde esta pantalla.
+            </div>
+        <?php else: ?>
         <form action="<?php echo URL_ROOT; ?>/usuarios/actualizar" method="POST" autocomplete="off">
             <!-- Campo oculto indispensable con el ID -->
             <input type="hidden" name="id_user" value="<?php echo $u['id_user']; ?>">
@@ -55,9 +60,11 @@ $perfiles = $perfiles ?? [];
                         <option value="">Seleccione un rol...</option>
                         <?php foreach ($perfiles as $p): ?>
                             <!-- Si el ID del bucle coincide con el perfil asignado en el SQL, agregamos 'selected' -->
-                            <option value="<?php echo $p['id_perfil']; ?>" <?php echo (intval($p['id_perfil']) === intval($u['perfil_id'] ?? 0)) ? 'selected' : ''; ?>>
+                            <?php if ((int) $p['id_perfil'] !== 1): ?>
+                            <option value="<?php echo (int) $p['id_perfil']; ?>" <?php echo (intval($p['id_perfil']) === intval($u['perfil_id'] ?? 0)) ? 'selected' : ''; ?>>
                                 <?php echo htmlspecialchars(strtoupper($p['perfil'] ?? ''), ENT_QUOTES, 'UTF-8'); ?>
                             </option>
+                            <?php endif; ?>
                         <?php endforeach; ?>
                     </select>
                 </div>
@@ -91,6 +98,8 @@ $perfiles = $perfiles ?? [];
                 </div>
             </div>
 
+            <?php include ROOT_PATH . '/src/Views/users/_permission_overrides.php'; ?>
+
             <div class="mt-4 pt-3 border-top d-flex justify-content-end gap-2">
                 <a href="<?php echo URL_ROOT; ?>/usuarios" class="btn btn-light border fw-bold px-4">Cancelar</a>
                 <button type="submit" class="btn btn-danger fw-bold px-4 shadow-sm">
@@ -98,5 +107,6 @@ $perfiles = $perfiles ?? [];
                 </button>
             </div>
         </form>
+        <?php endif; ?>
     </div>
 </div>

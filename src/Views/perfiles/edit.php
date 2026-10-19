@@ -18,6 +18,10 @@ $esAdminMaestro = (intval($p['id_perfil'] ?? 0) === 1);
     </div>
     <div class="card-body p-4 bg-white">
 
+        <?php if (!empty($error)): ?>
+            <div class="alert alert-danger" role="alert"><?php echo htmlspecialchars($error, ENT_QUOTES, 'UTF-8'); ?></div>
+        <?php endif; ?>
+
         <form action="<?php echo URL_ROOT; ?>/perfiles/actualizar" method="POST" autocomplete="off">
             <!-- ID oculto indispensable para la actualización relacional -->
             <input type="hidden" name="id_perfil" value="<?php echo $p['id_perfil']; ?>">

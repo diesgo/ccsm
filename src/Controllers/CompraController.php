@@ -1,153 +1,87 @@
 <?php
-// /src/Controllers/CompraController.php
-
 require_once ROOT_PATH . '/core/Controller.php';
+require_once ROOT_PATH . '/core/Permissions.php';
+require_once ROOT_PATH . '/src/Models/Compra.php';
+require_once ROOT_PATH . '/src/Models/Configuracion.php';
 
 class CompraController extends Controller
 {
-    /**
-     * Acceder al histórico de albaranes de compra del almacén
-     */
     public function index()
     {
         try {
-            $db = Database::getConnection();
-
-            // Consultamos el histórico relacional de albaranes inyectando los nombres de proveedor y artículo
-            $sql = "SELECT c.*, p.producto, pr.proveedor 
-                    FROM compras c
-                    INNER JOIN productos p ON c.producto_id = p.id_producto
-                    INNER JOIN proveedores pr ON c.proveedor_id = pr.id_proveedor
-                    ORDER BY c.date_compra DESC";
-
-            $stmt = $db->query($sql);
-            $compras = $stmt->fetchAll(PDO::FETCH_ASSOC);
-
             $this->render('compras/index', [
-                'titulo'  => 'Histórico de Compras - GreenPower',
-                'compras' => $compras
+                'titulo' => 'Histórico de Compras - GreenPower',
+                'compras' => Compra::historial(),
+                'puedeCrear' => Permissions::allows('crear_compras'),
             ]);
         } catch (PDOException $e) {
-            die("Error al acceder al registro de albaranes: " . $e->getMessage());
+            error_log('Error al consultar compras (SQLSTATE ' . $e->getCode() . ').');
+            http_response_code(503);
+            $this->render('compras/index', [
+                'titulo' => 'Histórico de Compras - GreenPower',
+                'error' => 'No se pudieron cargar las compras. Comprueba la migración de compras multilínea y el registro del servidor.',
+            ]);
         }
     }
 
-    /**
-     * Despliega el formulario de registro de albaranes
-     */
-    public function crear()
+    public function crear(array $datos = [])
     {
         try {
-            $db = Database::getConnection();
-
-            $stmtProv = $db->query("SELECT id_proveedor, proveedor FROM proveedores ORDER BY proveedor ASC");
-            $proveedores = $stmtProv->fetchAll(PDO::FETCH_ASSOC);
-
-            $sqlProductos = "SELECT p.id_producto, p.producto, c.servicio_id 
-                             FROM productos p
-                             INNER JOIN categorias c ON p.categoria_id = c.id_categoria
-                             WHERE p.visible = 1 
-                             ORDER BY p.producto ASC";
-
-            $stmtProd = $db->query($sqlProductos);
-            $productos = $stmtProd->fetchAll(PDO::FETCH_ASSOC);
-
-            $this->render('compras/crear', [
-                'titulo'      => 'Registrar Compra - GreenPower',
+            $_SESSION['compras_csrf'] = $_SESSION['compras_csrf'] ?? bin2hex(random_bytes(24));
+            $proveedores = Database::getConnection()->query(
+                'SELECT id_proveedor, proveedor FROM proveedores ORDER BY proveedor'
+            )->fetchAll(PDO::FETCH_ASSOC);
+            $this->render('compras/crear', $datos + [
+                'titulo' => 'Registrar Compra - GreenPower',
                 'proveedores' => $proveedores,
-                'productos'   => $productos
+                'productos' => Compra::productos(),
+                'margen' => Configuracion::margenBeneficio(),
             ]);
         } catch (PDOException $e) {
-            die("Error de infraestructura al cargar el catálogo de compras: " . $e->getMessage());
+            error_log('Error al cargar el catálogo de compras (SQLSTATE ' . $e->getCode() . ').');
+            http_response_code(503);
+            $this->render('compras/crear', [
+                'titulo' => 'Registrar Compra - GreenPower',
+                'error' => 'No se pudo cargar el catálogo de compras. Revisa las migraciones y el registro del servidor.',
+                'catalogoNoDisponible' => true,
+            ]);
         }
     }
 
-    /**
-     * Procesa el formulario, registra la compra, altera stock y engancha movimientos_stock
-     */
     public function guardar()
     {
-        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-
-            $proveedor_id = intval($_POST['proveedor_id'] ?? 0);
-            $producto_id  = intval($_POST['producto_id'] ?? 0);
-            $pcm          = floatval($_POST['pcm'] ?? 0);
-            $unidades     = floatval($_POST['unidades'] ?? 0);
-            $iva          = intval($_POST['iva'] ?? 0);
-            $subtotal     = floatval($_POST['subtotal'] ?? 0);
-            $total        = floatval($_POST['total'] ?? 0);
-            $pvpFinal     = floatval($_POST['pvp_nuevo'] ?? 0);
-
-            if ($proveedor_id <= 0 || $producto_id <= 0 || $unidades <= 0 || $pcm <= 0) {
-                AnaliticaDemo::resultado(false);
-                echo "<script>alert('Error: Datos obligatorios insuficientes.'); window.history.back();</script>";
-                exit;
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            http_response_code(405);
+            echo 'Método no permitido.';
+            return;
+        }
+        try {
+            if (!is_string($_POST['csrf'] ?? null) || !isset($_SESSION['compras_csrf'])
+                || !hash_equals($_SESSION['compras_csrf'], $_POST['csrf'])) {
+                http_response_code(403);
+                throw new InvalidArgumentException('La solicitud ha caducado. Revisa la compra y vuelve a enviarla.');
             }
-
-            try {
-                $db = Database::getConnection();
-                $db->beginTransaction();
-
-                // 🌟 PASO 0: CONSULTAR EL STOCK ACTUAL ANTES DE MODIFICARLO (Auditoría)
-                $stmtAntes = $db->prepare("SELECT dispensario FROM productos WHERE id_producto = :id");
-                $stmtAntes->execute(['id' => $producto_id]);
-                $prodActual = $stmtAntes->fetch(PDO::FETCH_ASSOC);
-                $stock_antes = floatval($prodActual['dispensario'] ?? 0);
-
-                // Calcular balance aritmético del nuevo stock futuro
-                $stock_despues = $stock_antes + $unidades;
-
-                // 🌟 PASO 1: Insertar el asiento contable en la tabla 'compras'
-                $sqlCompra = "INSERT INTO compras (proveedor_id, producto_id, pcm, unidades, iva, subtotal, total, date_compra) 
-                              VALUES (:proveedor_id, :producto_id, :pcm, :unidades, :iva, :subtotal, :total, NOW())";
-                $stmtCompra = $db->prepare($sqlCompra);
-                $stmtCompra->execute([
-                    'proveedor_id' => $proveedor_id,
-                    'producto_id' => $producto_id,
-                    'pcm' => $pcm,
-                    'unidades' => $unidades,
-                    'iva' => $iva,
-                    'subtotal' => $subtotal,
-                    'total' => $total
-                ]);
-
-                // 🌟 PASO 2: Incrementar el stock físico del dispensario
-                $sqlStock = "UPDATE productos SET dispensario = :stock_despues WHERE id_producto = :id_producto";
-                $stmtStock = $db->prepare($sqlStock);
-                $stmtStock->execute(['stock_despues' => $stock_despues, 'id_producto' => $producto_id]);
-
-                // 🌟 PASO 3: Actualizar el PVP del artículo si el operador lo especificó
-                if ($pvpFinal > 0) {
-                    $stmtPvp = $db->prepare("UPDATE productos SET pvp = :pvp WHERE id_producto = :id");
-                    $stmtPvp->execute(['pvp' => $pvpFinal, 'id' => $producto_id]);
-                }
-
-                // 🌟 PASO 4: REGISTRO HISTÓRICO EN MOVIMIENTOS_STOCK CON DESTINO DISPENSARIO (ID 1)
-                $sqlMov = "INSERT INTO movimientos_stock (proveedor_id, producto_id, stock_antes, unidades, retirada, destino_id, stock_despues, pcm, date_add_movimiento_stock) 
-           VALUES (:proveedor_id, :producto_id, :stock_antes, :unidades, 0, 1, :stock_despues, :pcm, NOW())";
-
-                $stmtMov = $db->prepare($sqlMov);
-                $stmtMov->execute([
-                    'proveedor_id' => $proveedor_id,
-                    'producto_id'  => $producto_id,
-                    'stock_antes'  => $stock_antes,
-                    'unidades'     => $unidades,     // Sumamos las unidades/gramos recibidos
-                    'stock_despues' => $stock_despues,  // Registramos el balance resultante
-                    'pcm'          => $pcm
-                ]);
-
-
-                $db->commit();
-                AnaliticaDemo::resultado(true);
-
-                echo "<script>alert('¡Albarán y auditoría de movimiento procesados con éxito!'); window.location.href='" . URL_ROOT . "/compras';</script>";
-                exit;
-            } catch (PDOException $e) {
-                AnaliticaDemo::resultado(false);
-                if ($db->inTransaction()) $db->rollBack();
-                die("Error transaccional en el almacén: " . $e->getMessage());
+            $cantidadLineas = filter_var($_POST['cantidad_lineas'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+            if (!is_array($_POST['lineas'] ?? null) || $cantidadLineas !== count($_POST['lineas'])) {
+                throw new InvalidArgumentException('No se han recibido todos los artículos. Revisa la compra antes de volver a enviarla.');
             }
+            Compra::registrar($_POST['proveedor_id'] ?? null, $_POST['lineas'] ?? null);
+            AnaliticaDemo::resultado(true);
+            header('Location: ' . URL_ROOT . '/compras');
+        } catch (InvalidArgumentException $e) {
+            AnaliticaDemo::resultado(false);
+            if (http_response_code() < 400) {
+                http_response_code(400);
+            }
+            $this->crear(['error' => $e->getMessage(), 'formData' => $_POST]);
+        } catch (PDOException $e) {
+            AnaliticaDemo::resultado(false);
+            error_log('Error al registrar la compra (SQLSTATE ' . $e->getCode() . ').');
+            http_response_code(503);
+            $this->crear([
+                'error' => 'No se ha guardado la compra. Revisa la migración de compras multilínea y el registro del servidor antes de reintentar.',
+                'formData' => $_POST,
+            ]);
         }
     }
 }
-?>

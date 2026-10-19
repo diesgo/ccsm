@@ -6,6 +6,7 @@ require_once ROOT_PATH . '/src/Models/Socio.php';
 require_once ROOT_PATH . '/src/Models/Producto.php';
 require_once ROOT_PATH . '/src/Models/Venta.php';
 require_once ROOT_PATH . '/src/Models/Categoria.php'; // <-- REQUERIMOS EL MODELO
+require_once ROOT_PATH . '/core/Permissions.php';
 
 
 class DispensarioController extends Controller
@@ -21,19 +22,25 @@ class DispensarioController extends Controller
         require_once ROOT_PATH . '/src/Models/Categoria.php';
         require_once ROOT_PATH . '/src/Models/Venta.php';
 
-        // Saneamiento preventivo: extraemos las transacciones capturando fallos
+        $permisos = Permissions::current();
+        $puedeVerHistorial = Permissions::allows('ver_historial_dispensario', $permisos);
         $ventasHoy = [];
-        if (class_exists('Venta')) {
+        if ($puedeVerHistorial) {
             $ventasHoy = Venta::obtenerVentasDelDia();
         }
 
-        // Renderizamos la plantilla enviando el array exacto que espera la tabla de abajo
         $this->render('dispensario/index', [
             'titulo'       => 'Terminal TPV - Dispensario',
+            'layout'       => 'tpv',
             'socios'       => Socio::all(),
             'productos'    => Producto::all(),
             'categorias'   => Categoria::all(),
-            'ventasDelDia' => $ventasHoy // <-- INYECCIÓN TRONCAL DEFINITIVA
+            'ventasDelDia' => $ventasHoy,
+            'puedeCrearSocios' => Permissions::allows('crear_socios', $permisos),
+            'puedeVerHistorial' => $puedeVerHistorial,
+            'puedeImprimirTicket' => Permissions::allows('imprimir_ticket_dispensario', $permisos),
+            'puedeImprimirFactura' => Permissions::allows('imprimir_factura_dispensario', $permisos),
+            'puedeAnularVentas' => Permissions::allows('anular_ventas', $permisos),
         ]);
     }
 
@@ -89,7 +96,9 @@ class DispensarioController extends Controller
             $socio['idFront_url'] = $socio['idFront'] ? Demo::urlImagen('socios', $socio['idFront']) : null;
             $socio['idBack_url'] = $socio['idBack'] ? Demo::urlImagen('socios', $socio['idBack']) : null;
             // SINALIZACIÓN: Invocamos al nuevo método sin candados de fecha
-            $historialSocio = Venta::obtenerHistorialCompletoSocio($id);
+            $historialSocio = Permissions::allows('ver_historial_dispensario')
+                ? Venta::obtenerHistorialCompletoSocio($id)
+                : [];
 
             echo json_encode([
                 'success' => true,
@@ -158,20 +167,12 @@ class DispensarioController extends Controller
      */
     public function anularVenta()
     {
-        // El Administrador Maestro conserva inmunidad de paso
-        $esAdminSupremo = (intval($_SESSION['user_id'] ?? 0) === 1);
-
-        // 🌟 CANDADO DE RESPALDO EN BACKEND POR ACCESO GRANULAR:
-        // Si no es el administrador y tampoco tiene la llave edit_socios activa en su sesión, se aborta el fraude
-        if (!$esAdminSupremo && intval($_SESSION['permisos']['edit_socios'] ?? 0) !== 1) {
-            AnaliticaDemo::resultado(false);
-            echo "<script>alert('Acceso Denegado: Su rol de usuario actual no dispone del permiso granular [Modificar Mostrador] requerido para revertir operaciones de caja.'); window.location.href='" . URL_ROOT . "/dispensario';</script>";
+        if (!Permissions::allows('anular_ventas')) {
+            http_response_code(403);
+            echo 'No tienes permiso para anular ventas.';
             exit;
         }
 
-        // ... (Tu código original de actualización de stock e inyección al monedero continúa intacto abajo) ...
-
-        // Capturamos el ID de la venta enviado por la URL
         $idVenta = intval($_GET['id'] ?? 0);
 
         if ($idVenta > 0) {
@@ -191,8 +192,6 @@ class DispensarioController extends Controller
             AnaliticaDemo::resultado($resultado === true);
 
             if ($resultado === true) {
-                // Redirigimos de vuelta con un mensaje de éxito simulado en sesión si lo deseas
-                AnaliticaDemo::resultado(false);
                 header('Location: ' . URL_ROOT . '/dispensario');
                 exit;
             } else {

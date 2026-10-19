@@ -1,6 +1,7 @@
 <?php
 // /src/Views/users/create.php
 $perfiles = $perfiles ?? [];
+$formData = $formData ?? [];
 ?>
 <div class="mb-4">
     <a href="<?php echo URL_ROOT; ?>/usuarios" class="btn btn-outline-secondary btn-sm fw-bold">
@@ -29,19 +30,19 @@ $perfiles = $perfiles ?? [];
                 <!-- Nombre -->
                 <div class="col-12 col-md-6">
                     <label for="nombre" class="form-label small fw-bold text-secondary">Nombre *</label>
-                    <input type="text" name="nombre" id="nombre" class="form-control" placeholder="Ej: Marcos" required>
+                    <input type="text" name="nombre" id="nombre" class="form-control" placeholder="Ej: Marcos" value="<?php echo htmlspecialchars($formData['nombre'] ?? '', ENT_QUOTES, 'UTF-8'); ?>" required>
                 </div>
 
                 <!-- Apellidos -->
                 <div class="col-12 col-md-6">
                     <label for="apellidos" class="form-label small fw-bold text-secondary">Apellidos</label>
-                    <input type="text" name="apellidos" id="apellidos" class="form-control" placeholder="Ej: García">
+                    <input type="text" name="apellidos" id="apellidos" class="form-control" placeholder="Ej: García" value="<?php echo htmlspecialchars($formData['apellidos'] ?? '', ENT_QUOTES, 'UTF-8'); ?>">
                 </div>
 
                 <!-- Correo Electrónico -->
                 <div class="col-12 col-md-6">
                     <label for="email" class="form-label small fw-bold text-secondary">Correo Electrónico *</label>
-                    <input type="email" name="email" id="email" class="form-control" placeholder="ejemplo@club.com" required>
+                    <input type="email" name="email" id="email" class="form-control" placeholder="ejemplo@club.com" value="<?php echo htmlspecialchars($formData['email'] ?? '', ENT_QUOTES, 'UTF-8'); ?>" required>
                 </div>
 
                 <!-- Selector de Roles Dinámico -->
@@ -50,9 +51,11 @@ $perfiles = $perfiles ?? [];
                     <select name="perfil_id" id="perfil_id" class="form-select" required>
                         <option value="">Seleccione un rol...</option>
                         <?php foreach ($perfiles as $p): ?>
-                            <option value="<?php echo $p['id_perfil']; ?>">
+                            <?php if ((int) $p['id_perfil'] !== 1): ?>
+                            <option value="<?php echo (int) $p['id_perfil']; ?>" <?php echo (int) ($formData['perfil_id'] ?? 0) === (int) $p['id_perfil'] ? 'selected' : ''; ?>>
                                 <?php echo htmlspecialchars(strtoupper($p['perfil'] ?? ''), ENT_QUOTES, 'UTF-8'); ?>
                             </option>
+                            <?php endif; ?>
                         <?php endforeach; ?>
                     </select>
                 </div>
@@ -62,7 +65,7 @@ $perfiles = $perfiles ?? [];
                     <label for="username" class="form-label small fw-bold text-secondary">Nombre de Usuario (Para Login) *</label>
                     <div class="input-group">
                         <span class="input-group-text bg-light text-muted"><i class="fas fa-at"></i></span>
-                        <input type="text" name="username" id="username" class="form-control" placeholder="Ej: marcos_vendedor" required>
+                        <input type="text" name="username" id="username" class="form-control" placeholder="Ej: marcos_vendedor" value="<?php echo htmlspecialchars($formData['username'] ?? '', ENT_QUOTES, 'UTF-8'); ?>" required>
                     </div>
                 </div>
 
@@ -78,12 +81,14 @@ $perfiles = $perfiles ?? [];
                 <!-- Estado Activo/Inactivo -->
                 <div class="col-12">
                     <div class="form-check form-switch mt-2">
-                        <input class="form-check-input" type="checkbox" name="activo" id="activo" value="1" checked>
+                        <input class="form-check-input" type="checkbox" name="activo" id="activo" value="1" <?php echo !array_key_exists('activo', $formData) || $formData['activo'] ? 'checked' : ''; ?>>
                         <label class="form-check-label small fw-bold text-dark" for="activo">Permitir el acceso inmediato al panel con esta cuenta</label>
                     </div>
                 </div>
 
             </div>
+
+            <?php include ROOT_PATH . '/src/Views/users/_permission_overrides.php'; ?>
 
             <!-- Botones de Acción -->
             <div class="mt-4 pt-3 border-top d-flex justify-content-end gap-2">

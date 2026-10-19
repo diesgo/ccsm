@@ -128,6 +128,45 @@ papel de liar y filtros en «Dispensario» y conserva los iconos anteriores en
 «Generales». Son representaciones aproximadas de Bootstrap Icons, no imágenes
 específicas de los productos.
 
+## Permisos individuales de personal
+
+Antes de desplegar esta versión sobre una instalación existente, haz una copia
+de seguridad de la base de datos y ejecuta una vez
+[`migracion_permisos_individuales.sql`](./migracion_permisos_individuales.sql).
+La migración crea la tabla de excepciones de permisos por cuenta; sin ella, el
+inicio de sesión y la gestión de personal no podrán cargar estos permisos.
+Las instalaciones nuevas ya incluyen la tabla en `schema_produccion.sql`.
+
+## Compras con varios artículos
+
+Para actualizar una instalación existente, haz una copia de seguridad y aplica
+una vez [`migracion_compras_multilinea.sql`](./migracion_compras_multilinea.sql)
+antes de desplegar el código. Añade la cabecera de compra y su relación con las
+líneas, y permite cantidades con dos decimales para los artículos por gramos.
+No repitas las migraciones anteriores si ya están aplicadas. Las instalaciones
+nuevas incluyen estos cambios en `schema_produccion.sql`.
+
+En Compras, selecciona un proveedor y añade todas las líneas recibidas. Cada
+artículo muestra el stock del dispensario, el precio de compra y el PVP actuales
+al cargar el formulario, además del stock previsto tras la entrada. Al confirmar,
+el servidor vuelve a consultar y bloquear el stock para registrar todas las
+líneas y movimientos en una sola transacción. Si una línea falla, no se guarda
+ninguna. Los importes e IVA se calculan en el servidor por línea, redondeando
+subtotal y total a céntimos.
+
+El precio de compra del producto se actualiza con el coste de la línea recibida.
+El PVP se conserva salvo que se introduzca expresamente uno nuevo; el botón de
+sugerencia usa el margen configurado y el IVA, pero no aplica cambios por sí solo.
+Los artículos por unidades requieren cantidades enteras; los gramos admiten
+dos decimales. El historial agrupa las nuevas compras con su total conjunto y
+mantiene las compras antiguas como registros individuales, sin agruparlas por
+coincidencia de proveedor o fecha. Los filtros por artículo muestran la compra
+completa para no confundir el total de una línea con el de la compra.
+
+Validación: `php tests/compras_validacion.php`, `php tests/compras.php` y
+`python3 tests/compras_http.py`. Las dos últimas usan bases demo temporales y
+limpian sus propios datos al finalizar, sin modificar las compras reales.
+
 ## Acceso demo aislado
 
 Para mostrar el botón «Entrar en demo», añade `define('DEMO_ENABLED', true);` a
@@ -204,7 +243,8 @@ agrupadas por producto y por socio. Permite filtrar por fechas (día final
 incluido), producto y socio o proveedor. Los totales corresponden a todo el
 filtro, no solo a la página visible; se muestran 50 resultados por página.
 
-Cada operación es una línea de venta o compra, no un ticket agrupado. Los
+En Informes, cada operación es una línea de venta o compra, no un ticket ni una
+compra agrupada; la agrupación de compras está en la sección Compras. Los
 informes utilizan los importes registrados y las relaciones actuales del
 catálogo. Separan unidades y gramos; las cantidades sin medida se indican
 aparte. El sistema existente elimina las ventas anuladas, por lo que no se

@@ -1,202 +1,117 @@
 <?php
-// /src/Views/compras/index.php
 $compras = $compras ?? [];
-
-// Extraemos los proveedores únicos para alimentar el desplegable dinámico
+$esc = static function ($valor) { return htmlspecialchars((string) $valor, ENT_QUOTES, 'UTF-8'); };
 $proveedoresUnicos = [];
-foreach ($compras as $c) {
-    if (!empty($c['proveedor']) && !in_array($c['proveedor'], $proveedoresUnicos)) {
-        $proveedoresUnicos[] = $c['proveedor'];
-    }
+foreach ($compras as $compra) {
+    $proveedoresUnicos[$compra['proveedor_id']] = $compra['proveedor'];
 }
-sort($proveedoresUnicos);
+asort($proveedoresUnicos);
 ?>
-
-<div class="card shadow-sm border-0 rounded-3 overflow-hidden">
-    <!-- Cabecera Corporativa -->
-    <div class="card-header py-3 d-flex justify-content-between align-items-center" style="background-color: #1b4332; border-bottom: 2px solid #ffc107;">
-        <h3 class="h6 fw-bold mb-0 text-white"><i class="fas fa-boxes text-warning me-2"></i> Registro Histórico de Albaranes de Compra</h3>
-        <a href="<?php echo URL_ROOT; ?>/compras/crear" class="btn btn-sm btn-warning fw-bold d-flex align-items-center gap-1 shadow-sm">
-            <i class="bi bi-plus-circle-fill"></i> Registrar Albarán
-        </a>
-    </div>
-
-    <!-- BARRA DE HERRAMIENTAS: TRIPLE FILTRADO INTERACTIVO EN CALIENTE -->
-    <div class="card-body bg-light border-bottom py-3 px-4">
-        <div class="row g-3 align-items-end">
-            <!-- 1. Buscador de Artículos -->
-            <div class="col-12 col-md-6 col-lg-3">
-                <label for="buscar-albaran-articulo" class="form-label text-secondary small fw-bold mb-1">Filtrar por Artículo</label>
-                <div class="input-group input-group-sm shadow-sm">
-                    <span class="input-group-text bg-white text-muted"><i class="fas fa-search"></i></span>
-                    <input type="text" id="buscar-albaran-articulo" class="form-control text-dark fw-semibold" placeholder="Escribe el artículo...">
-                </div>
-            </div>
-            
-            <!-- 2. Selector de Proveedores -->
-            <div class="col-12 col-md-6 col-lg-3">
-                <label for="filtrar-albaran-proveedor" class="form-label text-secondary small fw-bold mb-1">Filtrar por Proveedor</label>
-                <select id="filtrar-albaran-proveedor" class="form-select form-select-sm shadow-sm text-dark fw-semibold">
-                    <option value="todos">-- Todos los Proveedores --</option>
-                    <?php foreach ($proveedoresUnicos as $prov): ?>
-                        <option value="<?php echo htmlspecialchars($prov, ENT_QUOTES, 'UTF-8'); ?>">
-                            <?php echo htmlspecialchars($prov, ENT_QUOTES, 'UTF-8'); ?>
-                        </option>
-                    <?php endforeach; ?>
-                </select>
-            </div>
-
-            <!-- 3. Calendario: Fecha Desde -->
-            <div class="col-12 col-sm-6 col-lg-2">
-                <label for="filtro-fecha-desde" class="form-label text-secondary small fw-bold mb-1">Desde Fecha</label>
-                <input type="date" id="filtro-fecha-desde" class="form-control form-control-sm shadow-sm text-dark fw-semibold">
-            </div>
-
-            <!-- 4. Calendario: Fecha Hasta -->
-            <div class="col-12 col-sm-6 col-lg-2">
-                <label for="filtro-fecha-hasta" class="form-label text-secondary small fw-bold mb-1">Hasta Fecha</label>
-                <input type="date" id="filtro-fecha-hasta" class="form-control form-control-sm shadow-sm text-dark fw-semibold">
-            </div>
-
-            <!-- Botón Limpiar Calendarios -->
-            <div class="col-12 col-lg-2 text-lg-end">
-                <button type="button" id="btn-limpiar-filtros" class="btn btn-sm btn-outline-secondary w-100 fw-bold shadow-sm py-1.5">
-                    <i class="bi bi-eraser-fill"></i> Limpiar Filtros
-                </button>
-            </div>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+    <h1 class="h4 mb-0">Compras del club</h1>
+    <?php if (!empty($puedeCrear)): ?>
+        <a href="<?php echo URL_ROOT; ?>/compras/crear" class="btn btn-success"><i class="bi bi-plus-circle me-1" aria-hidden="true"></i>Registrar compra</a>
+    <?php endif; ?>
+</div>
+<?php if (!empty($error)): ?>
+    <div class="alert alert-danger" role="alert"><?php echo $esc($error); ?></div>
+<?php else: ?>
+<div class="card card-body mb-3">
+    <div class="row g-3">
+        <div class="col-12 col-md-3">
+            <label class="form-label small" for="buscar-albaran-articulo">Artículo</label>
+            <input type="search" id="buscar-albaran-articulo" class="form-control" placeholder="Buscar artículo">
+        </div>
+        <div class="col-12 col-md-3">
+            <label class="form-label small" for="filtrar-albaran-proveedor">Proveedor</label>
+            <select id="filtrar-albaran-proveedor" class="form-select">
+                <option value="todos">Todos los proveedores</option>
+                <?php foreach ($proveedoresUnicos as $id => $nombre): ?>
+                    <option value="<?php echo (int) $id; ?>"><?php echo $esc($nombre); ?></option>
+                <?php endforeach; ?>
+            </select>
+        </div>
+        <div class="col-6 col-md-2">
+            <label class="form-label small" for="filtro-fecha-desde">Desde</label>
+            <input type="date" id="filtro-fecha-desde" class="form-control">
+        </div>
+        <div class="col-6 col-md-2">
+            <label class="form-label small" for="filtro-fecha-hasta">Hasta</label>
+            <input type="date" id="filtro-fecha-hasta" class="form-control">
+        </div>
+        <div class="col-12 col-md-2 d-flex align-items-end">
+            <button type="button" id="btn-limpiar-filtros" class="btn btn-outline-secondary w-100">Limpiar</button>
         </div>
     </div>
-
-    <div class="card-body p-0 bg-white">
-        <?php if (empty($compras)): ?>
-            <div class="text-center py-5 text-muted small">
-                <i class="fas fa-receipt d-block display-5 text-muted opacity-25 mb-2"></i>
-                No se registran compras ni entradas de mercancía en el historial de almacén.
-            </div>
-        <?php else: ?>
-            <div class="table-responsive">
-                <table class="table table-hover align-middle mb-0 small" id="tabla-historico-compras">
-                    <thead class="table-light text-secondary fw-bold text-uppercase" style="font-size: 11px; letter-spacing: 0.5px;">
-                        <tr>
-                            <th class="px-4 py-3" style="width: 170px;">Fecha / Hora</th>
-                            <th class="py-3">Proveedor</th>
-                            <th class="py-3">Artículo Surtido</th>
-                            <th class="py-3 text-center">Costo Unit. (PCM)</th>
-                            <th class="py-3 text-center">Cant. Recibida</th>
-                            <th class="py-3 text-center">Tasa IVA</th>
-                            <th class="px-4 py-3 text-end" style="width: 150px;">Total (Con IVA)</th>
-                        </tr>
-                    </thead>
-                    <tbody id="body-historico-compras">
-                        <?php foreach ($compras as $c):
-                            $f = date('d/m/Y', strtotime($c['date_compra']));
-                            $h = date('H:i:s', strtotime($c['date_compra']));
-                            // Formato ISO plano (YYYY-MM-DD) indispensable para comparar fechas con JS
-                            $fechaIso = date('Y-m-d', strtotime($c['date_compra']));
-                        ?>
-                            <tr class="border-bottom border-light fila-albaran" 
-                                data-proveedor="<?php echo htmlspecialchars($c['proveedor'] ?? '', ENT_QUOTES, 'UTF-8'); ?>"
-                                data-producto="<?php echo htmlspecialchars(strtolower($c['producto'] ?? ''), ENT_QUOTES, 'UTF-8'); ?>"
-                                data-fecha="<?php echo $fechaIso; ?>">
-                                
-                                <td class="px-4 text-muted font-monospace"><?php echo $f; ?> <span class="opacity-75 text-xs"><?php echo $h; ?></span></td>
-                                <td class="fw-semibold text-dark"><?php echo htmlspecialchars($c['proveedor'] ?? '', ENT_QUOTES, 'UTF-8'); ?></td>
-                                <td><span class="badge bg-light text-dark border px-2 py-1 fw-bold"><?php echo htmlspecialchars($c['producto'] ?? '', ENT_QUOTES, 'UTF-8'); ?></span></td>
-                                <td class="text-center font-monospace fw-bold text-secondary"><?php echo number_format($c['pcm'], 2, ',', '.'); ?> €</td>
-                                <td class="text-center font-monospace fw-bold text-dark"><?php echo number_format($c['unidades'], 2, ',', '.'); ?></td>
-                                <td class="text-center font-monospace text-muted"><?php echo $c['iva']; ?>%</td>
-                                <td class="px-4 text-end font-monospace fw-bold text-success"><?php echo number_format($c['total'], 2, ',', '.'); ?> €</td>
-                            </tr>
-                        <?php endforeach; ?>
-                        
-                        <!-- Aviso visual si las búsquedas vacían la tabla por completo -->
-                        <tr id="fila-vacia-filtros" class="d-none">
-                            <td colspan="7" class="text-center py-4 text-muted small">
-                                <i class="bi bi-exclamation-circle d-block mb-1 text-secondary opacity-50" style="font-size:1.25rem;"></i>
-                                Ningún albarán cumple con los filtros combinados de artículo, distribuidor y rango de fechas.
-                            </td>
-                        </tr>
-                    </tbody>
-                </table>
-            </div>
-        <?php endif; ?>
-    </div>
 </div>
-
-<!-- 🌟 MOTOR LOGÍSTICO TRIPLE INTERACTIVO -->
+<p class="small text-muted">Cada compra agrupa sus artículos y su total. Los registros anteriores se conservan individualmente. Los filtros muestran la compra completa cuando coincide alguno de sus artículos.</p>
+<?php if (!$compras): ?>
+    <div class="card card-body text-muted">Todavía no hay compras registradas.</div>
+<?php endif; ?>
+<?php foreach ($compras as $compra): ?>
+    <?php
+    $nombres = implode(' ', array_column($compra['lineas'], 'producto'));
+    $fechaIso = date('Y-m-d', strtotime($compra['fecha']));
+    ?>
+    <details class="card mb-3 compra-agrupada" data-producto="<?php echo $esc(strtolower($nombres)); ?>" data-proveedor="<?php echo (int) $compra['proveedor_id']; ?>" data-fecha="<?php echo $fechaIso; ?>">
+        <summary class="card-header bg-white p-3">
+            <strong><?php echo $esc($compra['proveedor']); ?></strong>
+            <span class="small text-muted ms-2"><?php echo date('d/m/Y H:i:s', strtotime($compra['fecha'])); ?></span>
+            <div class="d-flex flex-wrap justify-content-between gap-2 mt-2">
+                <span class="small">
+                    <?php echo $compra['id_albaran'] === null ? 'Registro anterior' : 'Compra #' . (int) $compra['id_albaran']; ?>
+                    · <?php echo count($compra['lineas']); ?> artículo(s) · <?php echo $esc(implode(', ', array_column($compra['lineas'], 'producto'))); ?>
+                </span>
+                <strong class="text-success"><?php echo number_format($compra['total'] / 100, 2, ',', '.'); ?> €</strong>
+            </div>
+        </summary>
+        <div class="table-responsive">
+            <table class="table align-middle mb-0 small">
+                <thead class="table-light">
+                    <tr><th>Artículo</th><th class="text-end">Precio de compra</th><th class="text-end">Cantidad</th><th class="text-end">IVA</th><th class="text-end">Subtotal</th><th class="text-end">Total</th></tr>
+                </thead>
+                <tbody>
+                    <?php foreach ($compra['lineas'] as $linea): ?>
+                        <tr>
+                            <td><?php echo $esc($linea['producto']); ?></td>
+                            <td class="text-end"><?php echo number_format($linea['pcm'], 2, ',', '.'); ?> €</td>
+                            <td class="text-end"><?php echo number_format($linea['unidades'], 2, ',', '.'); ?> <?php echo (int) $linea['servicio_id'] === 1 ? 'g' : 'ud'; ?></td>
+                            <td class="text-end"><?php echo (int) $linea['iva']; ?>%</td>
+                            <td class="text-end"><?php echo number_format($linea['subtotal'], 2, ',', '.'); ?> €</td>
+                            <td class="text-end fw-semibold"><?php echo number_format($linea['total'], 2, ',', '.'); ?> €</td>
+                        </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+    </details>
+<?php endforeach; ?>
+<div id="fila-vacia-filtros" class="alert alert-info d-none" role="status">Ninguna compra coincide con los filtros.</div>
 <script>
-document.addEventListener('DOMContentLoaded', function() {
-    const inputArticulo   = document.getElementById('buscar-albaran-articulo');
-    const selectProveedor = document.getElementById('filtrar-albaran-proveedor');
-    const inputDesde      = document.getElementById('filtro-fecha-desde');
-    const inputHasta      = document.getElementById('filtro-fecha-hasta');
-    const btnLimpiar      = document.getElementById('btn-limpiar-filtros');
-    
-    const filasAlbaran    = document.querySelectorAll('.fila-albaran');
-    const filaVacia       = document.getElementById('fila-vacia-filtros');
-
-    // Vinculamos los eventos de cambio y tipeo a la función centralizadora
-    [inputArticulo, selectProveedor, inputDesde, inputHasta].forEach(el => {
-        if (el) {
-            el.addEventListener('input', ejecutarTripleFiltroAlmacen);
-            el.addEventListener('change', ejecutarTripleFiltroAlmacen);
-        }
+document.addEventListener('DOMContentLoaded', function () {
+    const articulo = document.getElementById('buscar-albaran-articulo');
+    const proveedor = document.getElementById('filtrar-albaran-proveedor');
+    const desde = document.getElementById('filtro-fecha-desde');
+    const hasta = document.getElementById('filtro-fecha-hasta');
+    const compras = [...document.querySelectorAll('.compra-agrupada')];
+    function filtrar() {
+        let visibles = 0;
+        compras.forEach(compra => {
+            const coincide = compra.dataset.producto.includes(articulo.value.trim().toLowerCase())
+                && (proveedor.value === 'todos' || compra.dataset.proveedor === proveedor.value)
+                && (!desde.value || compra.dataset.fecha >= desde.value)
+                && (!hasta.value || compra.dataset.fecha <= hasta.value);
+            compra.classList.toggle('d-none', !coincide);
+            if (coincide) visibles++;
+        });
+        document.getElementById('fila-vacia-filtros').classList.toggle('d-none', visibles > 0 || compras.length === 0);
+    }
+    [articulo, proveedor, desde, hasta].forEach(input => input.addEventListener('input', filtrar));
+    document.getElementById('btn-limpiar-filtros').addEventListener('click', () => {
+        articulo.value = desde.value = hasta.value = '';
+        proveedor.value = 'todos';
+        filtrar();
     });
-
-        // Acción para reiniciar las casillas de una sola pasada
-    if (btnLimpiar) {
-        btnLimpiar.addEventListener('click', function() {
-            inputArticulo.value = '';
-            selectProveedor.value = 'todos';
-            inputDesde.value = '';
-            inputHasta.value = '';
-            ejecutarTripleFiltroAlmacen();
-        });
-    }
-
-    function ejecutarTripleFiltroAlmacen() {
-        const textoBusqueda = inputArticulo.value.trim().toLowerCase();
-        const proveedorSeleccionado = selectProveedor.value;
-        const fechaDesdeVal = inputDesde.value; // YYYY-MM-DD o vacío
-        const fechaHastaVal = inputHasta.value; // YYYY-MM-DD o vacío
-        
-        let filasVisibles = 0;
-
-        filasAlbaran.forEach(row => {
-            const prodTexto  = row.getAttribute('data-producto') || '';
-            const provTexto  = row.getAttribute('data-proveedor') || '';
-            const fechaTexto = row.getAttribute('data-fecha') || '';
-
-            // 1. Condición Artículo
-            const coincideArticulo = prodTexto.includes(textoBusqueda);
-            
-            // 2. Condición Proveedor
-            const coincideProveedor = (proveedorSeleccionado === 'todos' || provTexto === proveedorSeleccionado);
-            
-            // 3. Condición Fechas (Cronológica)
-            let coincideCronologia = true;
-            if (fechaDesdeVal && fechaTexto < fechaDesdeVal) {
-                coincideCronologia = false;
-            }
-            if (fechaHastaVal && fechaTexto > fechaHastaVal) {
-                coincideCronologia = false;
-            }
-
-            // Aislamiento lógico: la fila pasa si cumple los 3 filtros simultáneamente
-            if (coincideArticulo && coincideProveedor && coincideCronologia) {
-                row.classList.remove('d-none');
-                filasVisibles++;
-            } else {
-                row.classList.add('d-none');
-            }
-        });
-
-        // Alternancia del mensaje si el historial se queda a cero
-        if (filasVisibles === 0 && filasAlbaran.length > 0) {
-            filaVacia.classList.remove('d-none');
-        } else {
-            filaVacia.classList.add('d-none');
-        }
-    }
 });
 </script>
+<?php endif; ?>

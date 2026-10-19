@@ -75,9 +75,21 @@
     font-size: 1rem;
 }
 
+.tpv-workspace > [class*="col-"] {
+    min-width: 0;
+}
+
+.tpv-workspace .card {
+    border-radius: .75rem;
+}
+
 @media (max-width: 575.98px) {
     .item-producto-tpv .card {
         padding: 0.5rem !important;
+    }
+
+    .tpv-navbar .navbar-brand {
+        font-size: 1rem;
     }
 }
 

@@ -5,6 +5,8 @@ class AuthMiddleware {
     private static $rutasPublicas = ['login', 'logout', 'demo/entrar', 'demo/salir', 'demo/actividad', 'contacto'];
 
     public static function handle($url) {
+        require_once ROOT_PATH . '/core/Permissions.php';
+
         // 🌟 CORRECCIÓN ATÓMICA DE PRODUCCIÓN: 
         // Si la URL que viene del servidor contiene la palabra 'login', cortamos el paso y le dejamos entrar a la vista sin bucles
         if (strpos($url, 'login') !== false || in_array($url, self::$rutasPublicas)) { 
@@ -26,17 +28,11 @@ class AuthMiddleware {
         if ($perfilId === 1) { 
             return; 
         }
-        if ($url === 'informes' || strpos($url, 'informes/') === 0) {
-            self::denegarAcceso();
-        }
 
         try {
             $db = Database::getConnection();
-            $stmt = $db->prepare("SELECT * FROM perfiles WHERE id_perfil = :id LIMIT 1");
-            $stmt->execute(['id' => $perfilId]);
-            $permisos = $stmt->fetch(PDO::FETCH_ASSOC);
-
-            if (!$permisos) { self::denegarAcceso(); }
+            $permisos = Permissions::forUser($db, (int) $_SESSION['user_id'], $perfilId);
+            $_SESSION['permisos'] = $permisos;
 
             // ====================================================================
             // 🛡️ MATRIZ RBAC: VALIDACIÓN GRANULAR DE RUTAS (VER / CREAR / EDITAR)
@@ -46,6 +42,7 @@ class AuthMiddleware {
             if (
                 (strpos($url, 'categorias') === 0)
                 && intval($permisos['ver_categorias']) !== 1
+                && intval($permisos['crear_categorias']) !== 1
                 && intval($permisos['edit_categorias']) !== 1
             ) {
                 self::denegarAcceso();
@@ -58,7 +55,10 @@ class AuthMiddleware {
             }
 
             // 2. Módulo de Personal / Usuarios (con su alias /personal)
-            if ((strpos($url, 'usuarios') === 0 || strpos($url, 'personal') === 0) && intval($permisos['ver_personal']) !== 1) {
+            if ((strpos($url, 'usuarios') === 0 || strpos($url, 'personal') === 0)
+                && intval($permisos['ver_personal']) !== 1
+                && intval($permisos['crear_personal']) !== 1
+                && intval($permisos['edit_personal']) !== 1) {
                 self::denegarAcceso();
             }
             if ((strpos($url, 'usuarios/nuevo') === 0 || strpos($url, 'usuarios/guardar') === 0 || strpos($url, 'personal/nuevo') === 0 || strpos($url, 'personal/guardar') === 0) && intval($permisos['crear_personal']) !== 1) {
@@ -69,7 +69,10 @@ class AuthMiddleware {
             }
 
             // 3. Módulo de Roles / Perfiles (con su alias /roles)
-            if ((strpos($url, 'perfiles') === 0 || strpos($url, 'roles') === 0) && intval($permisos['ver_roles']) !== 1) {
+            if ((strpos($url, 'perfiles') === 0 || strpos($url, 'roles') === 0)
+                && intval($permisos['ver_roles']) !== 1
+                && intval($permisos['crear_roles']) !== 1
+                && intval($permisos['edit_roles']) !== 1) {
                 self::denegarAcceso();
             }
             if ((strpos($url, 'perfiles/nuevo') === 0 || strpos($url, 'perfiles/guardar') === 0 || strpos($url, 'roles/nuevo') === 0 || strpos($url, 'roles/guardar') === 0) && intval($permisos['crear_roles']) !== 1) {
@@ -80,7 +83,10 @@ class AuthMiddleware {
             }
 
             // 4. Módulo de Proveedores
-            if ((strpos($url, 'proveedores') === 0) && intval($permisos['ver_proveedores']) !== 1) {
+            if ((strpos($url, 'proveedores') === 0)
+                && intval($permisos['ver_proveedores']) !== 1
+                && intval($permisos['crear_proveedores']) !== 1
+                && intval($permisos['edit_proveedores']) !== 1) {
                 self::denegarAcceso();
             }
             if ((strpos($url, 'proveedores/nuevo') === 0 || strpos($url, 'proveedores/guardar') === 0) && intval($permisos['crear_proveedores']) !== 1) {
@@ -91,7 +97,10 @@ class AuthMiddleware {
             }
 
             // 5. Módulo Administrativo de Socios
-            if ((strpos($url, 'socios') === 0) && intval($permisos['ver_socios']) !== 1) {
+            if ((strpos($url, 'socios') === 0)
+                && intval($permisos['ver_socios']) !== 1
+                && intval($permisos['crear_socios']) !== 1
+                && intval($permisos['edit_socios']) !== 1) {
                 self::denegarAcceso();
             }
             if ((strpos($url, 'socios/nuevo') === 0 || strpos($url, 'socios/guardar') === 0) && intval($permisos['crear_socios']) !== 1) {
@@ -102,7 +111,10 @@ class AuthMiddleware {
             }
 
             // 6. Módulo Administrativo de Productos
-            if ((strpos($url, 'productos') === 0) && intval($permisos['ver_productos']) !== 1) {
+            if ((strpos($url, 'productos') === 0)
+                && intval($permisos['ver_productos']) !== 1
+                && intval($permisos['crear_productos']) !== 1
+                && intval($permisos['edit_productos']) !== 1) {
                 self::denegarAcceso();
             }
             if ((strpos($url, 'productos/nuevo') === 0 || strpos($url, 'productos/guardar') === 0) && intval($permisos['crear_productos']) !== 1) {
@@ -113,7 +125,10 @@ class AuthMiddleware {
             }
 
             // 7. Módulo Administrativo de Variedades
-            if ((strpos($url, 'variedades') === 0) && intval($permisos['ver_variedades']) !== 1) {
+            if ((strpos($url, 'variedades') === 0)
+                && intval($permisos['ver_variedades']) !== 1
+                && intval($permisos['crear_variedades']) !== 1
+                && intval($permisos['edit_variedades']) !== 1) {
                 self::denegarAcceso();
             }
             if ((strpos($url, 'variedades/nuevo') === 0 || strpos($url, 'variedades/guardar') === 0) && intval($permisos['crear_variedades']) !== 1) {
@@ -124,7 +139,10 @@ class AuthMiddleware {
             }
 
             // 8. Módulo de Cuotas (tarifas de socio)
-            if ((strpos($url, 'cuotas') === 0) && intval($permisos['ver_cuotas']) !== 1) {
+            if ((strpos($url, 'cuotas') === 0)
+                && intval($permisos['ver_cuotas']) !== 1
+                && intval($permisos['crear_cuotas']) !== 1
+                && intval($permisos['edit_cuotas']) !== 1) {
                 self::denegarAcceso();
             }
             if ((strpos($url, 'cuotas/nuevo') === 0 || strpos($url, 'cuotas/guardar') === 0) && intval($permisos['crear_cuotas']) !== 1) {
@@ -134,9 +152,61 @@ class AuthMiddleware {
                 self::denegarAcceso();
             }
 
+            if (($url === 'informes' || strpos($url, 'informes/') === 0)
+                && intval($permisos['ver_informes'] ?? 0) !== 1) {
+                self::denegarAcceso();
+            }
+            if (strpos($url, 'compras') === 0) {
+                if (intval($permisos['ver_compras'] ?? 0) !== 1 && intval($permisos['crear_compras'] ?? 0) !== 1) {
+                    self::denegarAcceso();
+                }
+                if ((strpos($url, 'compras/crear') === 0 || strpos($url, 'compras/guardar') === 0)
+                    && intval($permisos['crear_compras'] ?? 0) !== 1) {
+                    self::denegarAcceso();
+                }
+            }
+            if ($url === 'contacto/bandeja'
+                && intval($permisos['ver_bandeja_contacto'] ?? 0) !== 1
+                && intval($permisos['edit_bandeja_contacto'] ?? 0) !== 1) {
+                self::denegarAcceso();
+            }
+            if ($url === 'contacto/leido' && intval($permisos['edit_bandeja_contacto'] ?? 0) !== 1) {
+                self::denegarAcceso();
+            }
+            if ($url === 'configuracion'
+                && intval($permisos['ver_configuracion'] ?? 0) !== 1
+                && intval($permisos['edit_configuracion'] ?? 0) !== 1) {
+                self::denegarAcceso();
+            }
+            if ($url === 'configuracion/guardar' && intval($permisos['edit_configuracion'] ?? 0) !== 1) {
+                self::denegarAcceso();
+            }
+            if (strpos($url, 'dispensario') === 0 && intval($permisos['ver_dispensario'] ?? 0) !== 1) {
+                self::denegarAcceso();
+            }
+            if ($url === 'dispensario/ticket' && intval($permisos['imprimir_ticket_dispensario'] ?? 0) !== 1) {
+                self::denegarAcceso();
+            }
+            if ($url === 'dispensario/factura' && intval($permisos['imprimir_factura_dispensario'] ?? 0) !== 1) {
+                self::denegarAcceso();
+            }
+            if ($url === 'dispensario/anular' && intval($permisos['anular_ventas'] ?? 0) !== 1) {
+                self::denegarAcceso();
+            }
+
         } catch (PDOException $e) {
-            self::denegarAcceso();
+            error_log('No se pudieron cargar los permisos (SQLSTATE ' . $e->getCode() . ').');
+            self::errorPermisosNoDisponibles();
+        } catch (RuntimeException $e) {
+            error_log('No se pudo resolver el perfil y los permisos: ' . $e->getMessage());
+            self::errorPermisosNoDisponibles();
         }
+    }
+
+    private static function errorPermisosNoDisponibles() {
+        http_response_code(503);
+        echo "<!DOCTYPE html><html lang='es'><head><meta charset='UTF-8'><title>Permisos no disponibles</title></head><body><h1>Acceso temporalmente no disponible</h1><p>No se pudieron cargar los permisos de esta cuenta. Contacta con el administrador.</p></body></html>";
+        exit;
     }
 
     private static function denegarAcceso() {

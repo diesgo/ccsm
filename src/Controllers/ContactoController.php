@@ -1,5 +1,6 @@
 <?php
 require_once ROOT_PATH . '/core/Controller.php';
+require_once ROOT_PATH . '/core/Permissions.php';
 require_once ROOT_PATH . '/src/Models/Contacto.php';
 
 class ContactoController extends Controller
@@ -54,13 +55,15 @@ class ContactoController extends Controller
         }
     }
 
-    private function autorizado()
+    private function autorizado(bool $modificar = false)
     {
-        if (Demo::activa() || intval($_SESSION['perfil_id'] ?? 0) !== 1 || !isset($_SESSION['user_id'])) {
+        $puedeVer = Permissions::allows('ver_bandeja_contacto') || Permissions::allows('edit_bandeja_contacto');
+        $puedeEditar = Permissions::allows('edit_bandeja_contacto');
+        if (Demo::activa() || !isset($_SESSION['user_id']) || ($modificar ? !$puedeEditar : !$puedeVer)) {
             http_response_code(403);
             $this->render('contacto/bandeja', [
                 'titulo' => 'Mensajes - GreenPower',
-                'error' => 'Esta bandeja es privada. Solo pueden abrirla administradores fuera del modo demo.'
+                'error' => 'Esta bandeja es privada y requiere permisos asignados fuera del modo demo.'
             ]);
             return false;
         }
@@ -79,7 +82,11 @@ class ContactoController extends Controller
             }
             $bandeja = Contacto::bandeja($pagina);
             $_SESSION['contacto_admin_csrf'] = $_SESSION['contacto_admin_csrf'] ?? bin2hex(random_bytes(24));
-            $this->render('contacto/bandeja', ['titulo' => 'Mensajes - GreenPower', 'bandeja' => $bandeja]);
+            $this->render('contacto/bandeja', [
+                'titulo' => 'Mensajes - GreenPower',
+                'bandeja' => $bandeja,
+                'puedeMarcarLeido' => Permissions::allows('edit_bandeja_contacto')
+            ]);
         } catch (InvalidArgumentException $e) {
             http_response_code(400);
             $this->render('contacto/bandeja', ['titulo' => 'Mensajes - GreenPower', 'error' => $e->getMessage()]);
@@ -92,7 +99,7 @@ class ContactoController extends Controller
 
     public function leido()
     {
-        if (!$this->autorizado()) {
+        if (!$this->autorizado(true)) {
             return;
         }
         try {

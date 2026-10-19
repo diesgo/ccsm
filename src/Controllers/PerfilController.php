@@ -53,6 +53,16 @@ class PerfilController extends Controller {
             $id = intval($_POST['id_perfil'] ?? 0);
             $nombrePerfil = trim($_POST['perfil'] ?? '');
 
+            if ($id === 1) {
+                http_response_code(403);
+                $this->render('perfiles/edit', [
+                    'titulo' => 'Modificar Rol - GreenPower',
+                    'perfil' => Perfil::find(1),
+                    'error' => 'El rol de Administrador Maestro está protegido y no se puede modificar.'
+                ]);
+                return;
+            }
+
             // Empaquetamos los 24 estados binarios del formulario (8 módulos x Ver/Crear/Editar)
             $permisos = [
                 'ver_socios'         => isset($_POST['ver_socios']) ? 1 : 0,
@@ -80,20 +90,6 @@ class PerfilController extends Controller {
                 'crear_cuotas'       => isset($_POST['crear_cuotas']) ? 1 : 0,
                 'edit_cuotas'        => isset($_POST['edit_cuotas']) ? 1 : 0
             ];
-
-            // Candado de Seguridad: El Administrador maestro siempre retiene el acceso total a todas las llaves
-            if ($id === 1) { 
-                $permisos = [
-                    'ver_socios' => 1, 'crear_socios' => 1, 'edit_socios' => 1,
-                    'ver_productos' => 1, 'crear_productos' => 1, 'edit_productos' => 1,
-                    'ver_variedades' => 1, 'crear_variedades' => 1, 'edit_variedades' => 1,
-                    'ver_categorias' => 1, 'crear_categorias' => 1, 'edit_categorias' => 1,
-                    'ver_proveedores' => 1, 'crear_proveedores' => 1, 'edit_proveedores' => 1,
-                    'ver_personal' => 1, 'crear_personal' => 1, 'edit_personal' => 1,
-                    'ver_roles' => 1, 'crear_roles' => 1, 'edit_roles' => 1,
-                    'ver_cuotas' => 1, 'crear_cuotas' => 1, 'edit_cuotas' => 1
-                ];
-            }
 
             if (!empty($nombrePerfil)) {
                 // Pasamos los parámetros ordenados directos hacia tu modelo Perfil.php

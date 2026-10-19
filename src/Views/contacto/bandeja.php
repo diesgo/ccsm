@@ -1,9 +1,12 @@
-<?php $esc = static function ($valor) { return htmlspecialchars((string) $valor, ENT_QUOTES, 'UTF-8'); }; ?>
+<?php
+$esc = static function ($valor) { return htmlspecialchars((string) $valor, ENT_QUOTES, 'UTF-8'); };
+$puedeMarcarLeido = $puedeMarcarLeido ?? false;
+?>
 <h1 class="h3">Conversaciones que nos han dejado</h1>
 <?php if (!empty($error)): ?>
     <div class="alert alert-danger" role="alert"><?php echo $esc($error); ?></div>
 <?php else: ?>
-    <p class="text-muted"><?php echo (int) $bandeja['totales']['total']; ?> mensajes · <?php echo (int) $bandeja['totales']['pendientes']; ?> por leer. Solo administradores reales. No se envían respuestas automáticamente.</p>
+    <p class="text-muted"><?php echo (int) $bandeja['totales']['total']; ?> mensajes · <?php echo (int) $bandeja['totales']['pendientes']; ?> por leer. No se envían respuestas automáticamente.</p>
     <?php if (!$bandeja['filas']): ?><div class="card card-body">Todavía no hay conversaciones. Los mensajes del formulario aparecerán aquí.</div><?php endif; ?>
     <?php foreach ($bandeja['filas'] as $mensaje): ?>
         <article class="card card-body border-0 shadow-sm mb-3">
@@ -12,7 +15,7 @@
             <p style="white-space: pre-wrap; overflow-wrap: anywhere;"><?php echo $esc($mensaje['mensaje']); ?></p>
             <div class="d-flex flex-wrap gap-2">
                 <a class="btn btn-outline-success btn-sm" href="<?php echo $esc('mailto:' . $mensaje['email']); ?>">Responder desde mi correo</a>
-                <?php if (!$mensaje['leido']): ?>
+                <?php if (!$mensaje['leido'] && $puedeMarcarLeido): ?>
                     <form action="<?php echo URL_ROOT; ?>/contacto/leido" method="POST">
                         <input type="hidden" name="csrf" value="<?php echo $esc($_SESSION['contacto_admin_csrf']); ?>">
                         <input type="hidden" name="id" value="<?php echo (int) $mensaje['id']; ?>">

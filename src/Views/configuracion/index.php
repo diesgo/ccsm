@@ -4,6 +4,7 @@ $cfg = $opciones_sistema ?? [];
 $ticketActivo = intval($cfg['imprimir_ticket_termico'] ?? 1) === 1;
 $pdfActivo    = intval($cfg['generar_factura_pdf'] ?? 1) === 1;
 $margenBeneficio = is_numeric($cfg['margen_beneficio'] ?? null) ? $cfg['margen_beneficio'] : '30';
+$puedeEditar = $puedeEditar ?? false;
 ?>
 
 <div class="card shadow-sm border-0 rounded-3">
@@ -14,6 +15,9 @@ $margenBeneficio = is_numeric($cfg['margen_beneficio'] ?? null) ? $cfg['margen_b
     </div>
     
     <div class="card-body p-4">
+        <?php if (!$puedeEditar): ?>
+            <div class="alert alert-info" role="status">Tienes acceso de consulta; para guardar cambios necesitas el permiso de modificación.</div>
+        <?php endif; ?>
         <form action="<?php echo URL_ROOT; ?>/configuracion/guardar" method="POST" autocomplete="off">
             <h3 class="h6 fw-bold text-secondary text-uppercase border-bottom pb-2 mb-4">
                 <i class="bi bi-printer me-1"></i> Preferencias de Facturación y Salidas de Impresión
@@ -34,7 +38,7 @@ $margenBeneficio = is_numeric($cfg['margen_beneficio'] ?? null) ? $cfg['margen_b
                         </div>
                         
                         <div class="form-check form-switch pt-3 border-top mt-3 mb-0">
-                            <input class="form-check-input" type="checkbox" name="imprimir_ticket_termico" id="imprimir_ticket_termico" value="1" <?php echo $ticketActivo ? 'checked' : ''; ?>>
+                            <input class="form-check-input" type="checkbox" name="imprimir_ticket_termico" id="imprimir_ticket_termico" value="1" <?php echo $ticketActivo ? 'checked' : ''; ?> <?php echo !$puedeEditar ? 'disabled' : ''; ?>>
                             <label class="form-check-label small fw-bold text-success" for="imprimir_ticket_termico">Módulo de Ticket Activado</label>
                         </div>
                     </div>
@@ -54,7 +58,7 @@ $margenBeneficio = is_numeric($cfg['margen_beneficio'] ?? null) ? $cfg['margen_b
                         </div>
                         
                         <div class="form-check form-switch pt-3 border-top mt-3 mb-0">
-                            <input class="form-check-input" type="checkbox" name="generar_factura_pdf" id="generar_factura_pdf" value="1" <?php echo $pdfActivo ? 'checked' : ''; ?>>
+                            <input class="form-check-input" type="checkbox" name="generar_factura_pdf" id="generar_factura_pdf" value="1" <?php echo $pdfActivo ? 'checked' : ''; ?> <?php echo !$puedeEditar ? 'disabled' : ''; ?>>
                             <label class="form-check-label small fw-bold text-primary" for="generar_factura_pdf">Módulo de Factura A4 Activado</label>
                         </div>
                     </div>
@@ -75,7 +79,7 @@ $margenBeneficio = is_numeric($cfg['margen_beneficio'] ?? null) ? $cfg['margen_b
                         </small>
                         <div class="input-group" style="max-width: 220px;">
                             <input type="number" step="0.01" min="0" max="1000" name="margen_beneficio" id="margen_beneficio"
-                                class="form-control fw-bold font-monospace" value="<?php echo htmlspecialchars($margenBeneficio, ENT_QUOTES, 'UTF-8'); ?>" required>
+                                class="form-control fw-bold font-monospace" value="<?php echo htmlspecialchars($margenBeneficio, ENT_QUOTES, 'UTF-8'); ?>" required <?php echo !$puedeEditar ? 'readonly' : ''; ?>>
                             <span class="input-group-text bg-white fw-bold">%</span>
                         </div>
                     </div>
@@ -84,9 +88,11 @@ $margenBeneficio = is_numeric($cfg['margen_beneficio'] ?? null) ? $cfg['margen_b
 
             <div class="pt-3 border-top d-flex gap-2">
                 <a href="<?php echo URL_ROOT; ?>/" class="btn btn-light border fw-bold px-4">Cancelar</a>
-                <button type="submit" class="btn btn-success text-white fw-bold px-4 shadow-sm">
-                    <i class="bi bi-check-circle-fill me-1"></i> Guardar Configuración
-                </button>
+                <?php if ($puedeEditar): ?>
+                    <button type="submit" class="btn btn-success text-white fw-bold px-4 shadow-sm">
+                        <i class="bi bi-check-circle-fill me-1"></i> Guardar Configuración
+                    </button>
+                <?php endif; ?>
             </div>
         </form>
     </div>

@@ -2,26 +2,32 @@
 // /src/Controllers/ConfiguracionController.php
 
 require_once ROOT_PATH . '/core/Controller.php';
+require_once ROOT_PATH . '/core/Permissions.php';
 require_once ROOT_PATH . '/src/Models/Configuracion.php';
 
 class ConfiguracionController extends Controller {
     
     public function index() {
-        // Inmunidad: Solo el administrador maestro (perfil_id = 1) altera las opciones del núcleo
-        if (intval($_SESSION['perfil_id'] ?? 0) !== 1) {
-            header('Location: ' . URL_ROOT . '/');
+        if (!Permissions::allows('ver_configuracion') && !Permissions::allows('edit_configuracion')) {
+            http_response_code(403);
+            echo 'No tienes permiso para consultar la configuración.';
             exit;
         }
 
         $this->render('configuracion/index', [
             'titulo' => 'Opciones del Sistema - GreenPower',
-            'opciones_sistema' => Configuracion::all()
+            'opciones_sistema' => Configuracion::all(),
+            'puedeEditar' => Permissions::allows('edit_configuracion')
         ]);
     }
 
     public function guardar() {
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-            if (intval($_SESSION['perfil_id'] ?? 0) !== 1) { exit; }
+            if (!Permissions::allows('edit_configuracion')) {
+                http_response_code(403);
+                echo 'No tienes permiso para modificar la configuración.';
+                return;
+            }
 
             $data = [
                 'imprimir_ticket_termico' => isset($_POST['imprimir_ticket_termico']) ? '1' : '0',

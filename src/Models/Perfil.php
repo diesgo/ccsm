@@ -54,6 +54,10 @@ class Perfil
      * @return bool
      */
     public static function update($id, $nombrePerfil, $permisos) {
+        if ((int) $id === 1) {
+            return false;
+        }
+
         try {
             $db = Database::getConnection();
 

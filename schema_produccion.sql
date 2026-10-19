@@ -39,16 +39,26 @@ CREATE TABLE `categorias` (
 -- Estructura de tabla para la tabla `compras`
 --
 
+CREATE TABLE `compras_albaranes` (
+  `id_albaran` int(9) NOT NULL AUTO_INCREMENT,
+  `proveedor_id` int(9) NOT NULL,
+  `fecha` timestamp NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`id_albaran`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
 CREATE TABLE `compras` (
   `id_compra` int(9) NOT NULL,
+  `albaran_id` int(9) DEFAULT NULL,
   `date_compra` timestamp NOT NULL DEFAULT current_timestamp(),
   `proveedor_id` int(9) NOT NULL,
   `producto_id` int(9) NOT NULL,
   `pcm` decimal(9,2) NOT NULL,
-  `unidades` int(9) NOT NULL,
+  `unidades` decimal(12,2) NOT NULL,
   `iva` int(9) NOT NULL,
   `subtotal` decimal(9,2) NOT NULL,
-  `total` decimal(9,2) NOT NULL
+  `total` decimal(9,2) NOT NULL,
+  CONSTRAINT `fk_compras_albaran` FOREIGN KEY (`albaran_id`)
+    REFERENCES `compras_albaranes` (`id_albaran`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 --
@@ -954,6 +964,13 @@ ALTER TABLE `users`
   ADD PRIMARY KEY (`id_user`),
   ADD UNIQUE KEY `username` (`username`);
 
+CREATE TABLE `user_permission_overrides` (
+  `user_id` int(9) unsigned NOT NULL,
+  `permission_key` varchar(64) NOT NULL,
+  `allowed` tinyint(1) NOT NULL,
+  PRIMARY KEY (`user_id`, `permission_key`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
 --
 -- Indices de la tabla `variedades`
 --
@@ -1086,6 +1103,10 @@ ALTER TABLE `ventas`
 --
 -- Restricciones para tablas volcadas
 --
+
+ALTER TABLE `user_permission_overrides`
+  ADD CONSTRAINT `fk_user_permission_overrides_user`
+    FOREIGN KEY (`user_id`) REFERENCES `users` (`id_user`) ON DELETE CASCADE;
 
 --
 -- Filtros para la tabla `movimientos_stock`

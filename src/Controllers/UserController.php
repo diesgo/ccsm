@@ -7,8 +7,34 @@ require_once ROOT_PATH . '/core/Controller.php';
 // 2. Cargamos los modelos necesarios para interactuar con la base de datos
 require_once ROOT_PATH . '/src/Models/User.php';
 require_once ROOT_PATH . '/src/Models/Perfil.php';
+require_once ROOT_PATH . '/core/Permissions.php';
 
 class UserController extends Controller {
+
+    private function renderCreate(array $data = [])
+    {
+        $this->render('users/create', array_merge([
+            'titulo' => 'Añadir Empleado - GreenPower',
+            'perfiles' => Perfil::all(),
+            'permissionGroups' => Permissions::definitions(),
+            'formData' => [],
+            'permissionOverrides' => []
+        ], $data));
+    }
+
+    private function renderEdit(array $usuario, ?string $error = null, ?array $permissionOverrides = null)
+    {
+        $protegida = (int) ($usuario['id_user'] ?? 0) === 1 || (int) ($usuario['perfil_id'] ?? 0) === 1;
+        $this->render('users/edit', [
+            'titulo' => 'Editar Empleado - GreenPower',
+            'usuario' => $usuario,
+            'perfiles' => Perfil::all(),
+            'permissionGroups' => Permissions::definitions(),
+            'permissionOverrides' => $protegida ? [] : ($permissionOverrides ?? User::permissionOverrides((int) $usuario['id_user'])),
+            'protegida' => $protegida,
+            'error' => $error
+        ]);
+    }
 
     /**
      * Listar todos los usuarios/empleados registrados en el sistema
@@ -24,10 +50,7 @@ class UserController extends Controller {
      * Mostrar el formulario de alta para un nuevo empleado
      */
     public function create() {
-        $this->render('users/create', [
-            'titulo'   => 'Añadir Empleado - GreenPower',
-            'perfiles' => Perfil::all() // Cargamos los roles dinámicos reales del SQL
-        ]);
+        $this->renderCreate();
     }
 
     /**
@@ -37,34 +60,53 @@ class UserController extends Controller {
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $username = trim($_POST['username'] ?? '');
             $password = trim($_POST['password'] ?? '');
+            $formData = [
+                'nombre' => trim($_POST['nombre'] ?? ''),
+                'apellidos' => trim($_POST['apellidos'] ?? ''),
+                'email' => trim($_POST['email'] ?? ''),
+                'username' => $username,
+                'perfil_id' => intval($_POST['perfil_id'] ?? 0),
+                'activo' => isset($_POST['activo'])
+            ];
+
+            try {
+                $overrides = Permissions::normalizeOverrides($_POST['overrides'] ?? []);
+            } catch (InvalidArgumentException $e) {
+                $this->renderCreate(['error' => $e->getMessage(), 'formData' => $formData]);
+                return;
+            }
 
             // Verificar si el username ya está ocupado en el SQL
             if (User::findByUsername($username)) {
-                $this->render('users/create', [
-                    'titulo'   => 'Añadir Empleado - GreenPower',
-                    'error'    => "El nombre de usuario '{$username}' ya está registrado.",
-                    'perfiles' => Perfil::all()
+                $this->renderCreate([
+                    'error' => "El nombre de usuario '{$username}' ya está registrado.",
+                    'formData' => $formData,
+                    'permissionOverrides' => $overrides
                 ]);
                 return;
             }
 
             $data = [
-                'nombre'    => trim($_POST['nombre'] ?? ''),
-                'apellidos' => trim($_POST['apellidos'] ?? ''),
-                'email'     => trim($_POST['email'] ?? ''),
+                'nombre'    => $formData['nombre'],
+                'apellidos' => $formData['apellidos'],
+                'email'     => $formData['email'],
                 'username'  => $username,
                 'password'  => password_hash($password, PASSWORD_BCRYPT), // Encriptación segura BCRYPT
-                'perfil_id' => intval($_POST['perfil_id'] ?? 3),
-                'activo'    => isset($_POST['activo']) ? 1 : 0
+                'perfil_id' => $formData['perfil_id'],
+                'activo'    => $formData['activo'] ? 1 : 0
             ];
 
-            if (User::save($data)) {
+            if (User::save($data, $overrides)) {
                 AnaliticaDemo::resultado(true);
                 header('Location: ' . URL_ROOT . '/usuarios');
                 exit;
             } else {
                 AnaliticaDemo::resultado(false);
-                die("Error crítico: No se pudo guardar el registro del empleado.");
+                $this->renderCreate([
+                    'error' => 'No se pudo guardar la cuenta y sus permisos. Comprueba que la migración de permisos individuales esté aplicada.',
+                    'formData' => $formData,
+                    'permissionOverrides' => $overrides
+                ]);
             }
         }
     }
@@ -81,11 +123,7 @@ class UserController extends Controller {
             exit;
         }
 
-        $this->render('users/edit', [
-            'titulo'   => 'Editar Empleado - GreenPower',
-            'usuario'  => $usuario,
-            'perfiles' => Perfil::all() // Cargamos los roles dinámicos reales del SQL
-        ]);
+        $this->renderEdit($usuario);
     }
 
     /**
@@ -101,18 +139,24 @@ class UserController extends Controller {
                 header('Location: ' . URL_ROOT . '/usuarios');
                 exit;
             }
+            if ((int) $id === 1 || (int) ($userOriginal['perfil_id'] ?? 0) === 1) {
+                http_response_code(403);
+                $this->renderEdit($userOriginal, 'La cuenta de Administrador Maestro está protegida y no se puede modificar.');
+                return;
+            }
 
             $username = trim($_POST['username'] ?? '');
+            try {
+                $overrides = Permissions::normalizeOverrides($_POST['overrides'] ?? []);
+            } catch (InvalidArgumentException $e) {
+                $this->renderEdit($userOriginal, $e->getMessage());
+                return;
+            }
             
             // Validación de seguridad: el nuevo username no debe pertenecer a otro empleado diferente
             $userExistente = User::findByUsername($username);
             if ($userExistente && $userExistente['id_user'] != $id) {
-                $this->render('users/edit', [
-                    'titulo'   => 'Editar Empleado - GreenPower',
-                    'error'    => "El nombre de usuario '{$username}' ya está siendo usado por otro empleado.",
-                    'usuario'  => User::find($id),
-                    'perfiles' => Perfil::all()
-                ]);
+                $this->renderEdit($userOriginal, "El nombre de usuario '{$username}' ya está siendo usado por otro empleado.", $overrides);
                 return;
             }
 
@@ -136,13 +180,13 @@ class UserController extends Controller {
             }
 
             // Guardar cambios invocando al modelo
-            if (User::update($id, $data, $updatePassword)) {
+            if (User::update($id, $data, $updatePassword, $overrides)) {
                 AnaliticaDemo::resultado(true);
                 header('Location: ' . URL_ROOT . '/usuarios');
                 exit;
             } else {
                 AnaliticaDemo::resultado(false);
-                die("Error crítico: No se pudieron salvar las modificaciones del empleado.");
+                $this->renderEdit($userOriginal, 'No se pudieron guardar la cuenta y sus permisos. Comprueba que la migración de permisos individuales esté aplicada.', $overrides);
             }
         }
     }

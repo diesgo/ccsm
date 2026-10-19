@@ -156,9 +156,12 @@ function cargarFichaSocioAsincrona(idSocio) {
                 contDocs.classList.toggle('d-none', !hayDocs);
 
                 const divExtracto = document.getElementById('tabla-extracto-socio');
-                if (!h || h.length === 0) {
+                if (!divExtracto) {
+                    // El historial no forma parte de la pantalla para cuentas sin ese permiso.
+                } else if (!h || h.length === 0) {
                     divExtracto.innerHTML = `<div class="text-muted py-3 text-center" style="font-size:11px;"><i class="bi bi-info-circle me-1"></i>Este miembro no registra ninguna extracción en su historial de cuenta.</div>`;
                 } else {
+                    const encabezadoAccion = window.PUEDE_ANULAR_VENTAS ? '<th>Acción</th>' : '';
                     let rowsHTML = `<div style="max-height: 250px; overflow-y: auto;">
                                     <table class="table table-sm table-hover mb-0 bg-transparent text-center align-middle" style="font-size:11px;">
                                       <thead class="text-muted border-bottom sticky-top bg-light" style="top:0; z-index:10;">
@@ -167,7 +170,7 @@ function cargarFichaSocioAsincrona(idSocio) {
                                             <th class="text-start py-2">Producto</th>
                                             <th>Cant.</th>
                                             <th class="text-end">Costo</th>
-                                            <th>Acción</th>
+                                            ${encabezadoAccion}
                                         </tr>
                                       </thead>
                                       <tbody>`;
@@ -176,18 +179,21 @@ function cargarFichaSocioAsincrona(idSocio) {
                         const horaCompleta = v.date_add_venta.substring(11, 19);
                         const sufijoMedida = (parseInt(v.servicio_id) === 1) ? 'g' : 'ud';
 
+                        const accionAnular = window.PUEDE_ANULAR_VENTAS
+                            ? `<td>
+                                <a href="${window.ENV_URL_ROOT}/dispensario/anular?id=${v.id_venta}"
+                                   class="btn btn-link text-danger p-0 m-0 border-0"
+                                   onclick="return confirm('¿Seguro que deseas anular definitivamente esta línea histórica?');">
+                                    <i class="bi bi-trash-fill" style="font-size:12px;"></i>
+                                </a>
+                            </td>`
+                            : '';
                         rowsHTML += `<tr>
                             <td class="font-monospace text-muted text-start" style="white-space:nowrap;">${fechaCompleta} <span class="text-xs text-secondary opacity-75">${horaCompleta}</span></td>
                             <td class="fw-bold text-dark text-start text-truncate" style="max-width: 120px;">${v.producto}</td>
                             <td class="font-monospace fw-bold text-secondary">${parseFloat(v.cantidad).toFixed(2)} <small class="text-muted fw-normal">${sufijoMedida}</small></td>
                             <td class="text-end font-monospace fw-bold text-danger">-${parseFloat(v.importe_total || v.total || 0).toFixed(2)} €</td>
-                            <td>
-                                <a href="${window.ENV_URL_ROOT}/dispensario/anular?id=${v.id_venta}" 
-                                   class="btn btn-link text-danger p-0 m-0 border-0" 
-                                   onclick="return confirm('¿Seguro que deseas anular definitivamente esta línea histórica?');">
-                                    <i class="bi bi-trash-fill" style="font-size:12px;"></i>
-                                </a>
-                            </td>
+                            ${accionAnular}
                         </tr>`;
                     });
                     rowsHTML += `</tbody></table></div>`;

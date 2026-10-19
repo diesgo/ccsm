@@ -2,16 +2,29 @@
 // /src/Views/dispensario/index.php
 // Importamos el modelo físico en la cabecera para que la vista valide los interruptores del sistema
 require_once ROOT_PATH . '/src/Models/Configuracion.php';
+require_once ROOT_PATH . '/core/Permissions.php';
 
 $socios = $socios ?? [];
 $productos = $productos ?? [];
 $categorias = $categorias ?? [];
+$puedeCrearSocios = $puedeCrearSocios ?? false;
+$puedeVerHistorial = $puedeVerHistorial ?? false;
+$puedeImprimirTicket = $puedeImprimirTicket ?? false;
+$puedeImprimirFactura = $puedeImprimirFactura ?? false;
+$puedeAnularVentas = $puedeAnularVentas ?? false;
+$mostrarAccionesVenta = false;
+$mostrarPdfActivo = false;
+$mostrarTicketActivo = false;
+
+if ($puedeVerHistorial && ($puedeImprimirTicket || $puedeImprimirFactura)) {
+    $cfgSistema = Configuracion::all();
+    $mostrarPdfActivo = $puedeImprimirFactura && (intval($cfgSistema['generar_factura_pdf'] ?? 1) === 1);
+    $mostrarTicketActivo = $puedeImprimirTicket && (intval($cfgSistema['imprimir_ticket_termico'] ?? 1) === 1);
+}
+$mostrarAccionesVenta = $mostrarTicketActivo || $mostrarPdfActivo || ($puedeVerHistorial && $puedeAnularVentas);
 ?>
 
-<!-- 🌟 LINK EXTERNO: Cargamos los estilos centralizados de mostrador desde la carpeta pública -->
-<link rel="stylesheet" type="text/css" href="<?php echo URL_ROOT; ?>/css/dispensario-tpv.css?v=<?php echo filemtime(ROOT_PATH . '/public/css/dispensario-tpv.css'); ?>">
-
-<div class="row g-4">
+<div class="row g-3 tpv-workspace">
     <!-- COLUMNA IZQUIERDA: CONFIGURACIÓN DE OPERACIÓN Y PRODUCTOS -->
     <div class="col-12 col-lg-8">
 
@@ -29,10 +42,11 @@ $categorias = $categorias ?? [];
                     </div>
 
                     <div class="d-flex gap-2">
-                        <!-- 🌟 BOTÓN DE ALTA DIRECTA DE SOCIOS: Visible y accesible para el dependiente raso -->
+                        <?php if ($puedeCrearSocios): ?>
                         <a href="<?php echo URL_ROOT; ?>/socios/nuevo" class="btn btn-success fw-bold d-flex align-items-center justify-content-center gap-1 shadow-sm px-3 flex-fill" title="Registrar e Inscribir Socio Nuevo">
                             <i class="bi bi-person-plus-fill fs-5"></i> <span class="d-sm-none d-xl-inline">Inscribir Socio</span>
                         </a>
+                        <?php endif; ?>
 
                         <button class="btn btn-outline-secondary d-flex align-items-center justify-content-center flex-fill" type="button" id="btn-limpiar-socio" title="Limpiar selección">
                             <i class="bi bi-x-circle-fill me-1"></i> Limpiar
@@ -55,11 +69,13 @@ $categorias = $categorias ?? [];
                                     <i class="bi bi-person-vcard me-2"></i>Ficha de Operación
                                 </button>
                             </li>
+                            <?php if ($puedeVerHistorial): ?>
                             <li class="nav-item flex-fill" role="presentation">
                                 <button class="nav-link w-100 fw-bold border-0 py-3 px-2 px-sm-4 position-relative btn-tab-custom" id="tab-historial-link" data-bs-toggle="tab" data-bs-target="#panel-historial" type="button" role="tab" aria-controls="panel-historial" aria-selected="false" style="font-size: 13px; transition: all 0.2s ease; border-left: 1px solid rgba(0,0,0,0.08) !important;">
                                     <i class="bi bi-clock-history me-2"></i>Historial del Socio
                                 </button>
                             </li>
+                            <?php endif; ?>
                         </ul>
                     </div>
 
@@ -93,9 +109,11 @@ $categorias = $categorias ?? [];
                                 </div>
                             </div>
                         </div>
+                        <?php if ($puedeVerHistorial): ?>
                         <div class="tab-pane fade" id="panel-historial" role="tabpanel" aria-labelledby="tab-historial-link">
                             <div id="tabla-extracto-socio" class="small"></div>
                         </div>
+                        <?php endif; ?>
                     </div>
                 </div>
             </div>
@@ -231,11 +249,12 @@ $categorias = $categorias ?? [];
     </div>
 </div>
 
-<div class="row g-4 mt-3">
+<?php if ($puedeVerHistorial): ?>
+<div class="row g-3 mt-2">
     <div class="col-12">
         <div class="card shadow-sm border-0 rounded-3 overflow-hidden">
             <div class="card-header py-3 d-flex justify-content-between align-items-center" style="background-color: #1b4332; border-bottom: 2px solid #ffc107;">
-                <h3 class="h6 fw-bold mb-0 text-white"><i class="fas fa-history text-warning me-2"></i>Auditoría: Historial y Balance de Caja del Día</h3>
+                <h3 class="h6 fw-bold mb-0 text-white"><i class="fas fa-history text-warning me-2"></i>Operaciones recientes</h3>
                 <span class="badge bg-warning text-dark rounded-pill fw-bold small px-3">Jornada de Hoy</span>
             </div>
 
@@ -255,7 +274,9 @@ $categorias = $categorias ?? [];
                                     <th class="py-3">Artículo Dispensado</th>
                                     <th class="py-3 text-center" style="width: 160px;">Cantidad Servida</th>
                                     <th class="py-3 text-end" style="width: 150px;">Importe Debitado</th>
-                                    <th class="px-4 py-3 text-center" style="width: 220px;">Acciones Autorizadas</th>
+                                    <?php if ($mostrarAccionesVenta): ?>
+                                    <th class="px-4 py-3 text-center" style="width: 220px;">Acciones</th>
+                                    <?php endif; ?>
                                 </tr>
                             </thead>
                             <tbody>
@@ -278,15 +299,10 @@ $categorias = $categorias ?? [];
                                             <small class="text-lowercase text-muted fw-normal"><?php echo (intval($v['servicio_id'] ?? 2) === 1) ? 'g' : 'ud'; ?></small>
                                         </td>
                                         <td class="text-end font-monospace fw-bold text-danger">-<?php echo number_format($v['importe_total'] ?? 0, 2, ',', '.'); ?> €</td>
+                                        <?php if ($mostrarAccionesVenta): ?>
                                         <td class="px-4 text-center">
                                             <div class="d-flex justify-content-center gap-1.5">
-                                                <?php
-                                                $cfgSistema = Configuracion::all();
-                                                $mostrarPdfActivo    = (intval($cfgSistema['generar_factura_pdf'] ?? 1) === 1);
-                                                $mostrarTicketActivo = (intval($cfgSistema['imprimir_ticket_termico'] ?? 1) === 1);
-
-                                                if ($mostrarTicketActivo):
-                                                ?>
+                                                <?php if ($mostrarTicketActivo): ?>
                                                     <a href="#" onclick="window.open('<?php echo URL_ROOT; ?>/dispensario/ticket?id=<?php echo $v['id_venta']; ?>', 'Ticket', 'width=400,height=600,navigable=no,resizable=yes'); return false;" class="btn btn-sm btn-outline-success fw-bold shadow-sm py-1 px-2" title="Imprimir resguardo térmico">
                                                         <i class="bi bi-receipt"></i> Ticket
                                                     </a>
@@ -298,17 +314,14 @@ $categorias = $categorias ?? [];
                                                     </a>
                                                 <?php endif; ?>
 
-                                                <!-- 🌟 CANDADO DE SEGURIDAD ABSOLUTO ANTI-FRAUDE INTERNO: 
-                                                     El botón de Anular SOLO se dibuja si el operario tiene asignado el permiso granular 'edit_roles'.
-                                                     Como en tu volcado SQL la columna 'edit_roles' está apagada (0) para vendedores y colaboradores,
-                                                     la opción se evapora por completo de su monitor, impidiendo desvíos o manipulaciones de stock. -->
-                                                <?php if (intval($_SESSION['permisos']['edit_roles'] ?? 0) === 1): ?>
+                                                <?php if ($puedeAnularVentas): ?>
                                                     <a href="<?php echo URL_ROOT; ?>/dispensario/anular?id=<?php echo $v['id_venta']; ?>" class="btn btn-sm btn-outline-danger fw-bold shadow-sm d-inline-flex align-items-center justify-content-center gap-1 py-1 px-2.5" onclick="return confirm('¿Confirmas que deseas ANULAR este ticket?');">
                                                         <i class="bi bi-trash3-fill"></i> Anular
                                                     </a>
                                                 <?php endif; ?>
                                             </div>
                                         </td>
+                                        <?php endif; ?>
                                     </tr>
                                 <?php endforeach; ?>
                             </tbody>
@@ -319,9 +332,11 @@ $categorias = $categorias ?? [];
         </div>
     </div>
 </div>
+<?php endif; ?>
 
 <script>
     window.ENV_URL_ROOT = "<?php echo URL_ROOT; ?>";
+    window.PUEDE_ANULAR_VENTAS = <?php echo $puedeAnularVentas ? 'true' : 'false'; ?>;
 
     const bancoDatosSocios = [
         <?php foreach ($socios as $s): ?>

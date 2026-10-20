@@ -34,6 +34,13 @@ class Router
         $url = trim($url, '/');
         $url = strtolower($url);
 
+        if (defined('CCSM_DISTRIBUTION') && CCSM_DISTRIBUTION
+            && ($url === 'demo' || strpos($url, 'demo/') === 0
+                || $url === 'contacto' || strpos($url, 'contacto/') === 0
+                || $url === 'informes/demo')) {
+            $this->send404();
+        }
+
         // ESCUDO DE SEGURIDAD CENTRALIZADO
         require_once ROOT_PATH . '/src/Middleware/AuthMiddleware.php';
         AuthMiddleware::handle($url);

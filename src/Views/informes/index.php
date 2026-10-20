@@ -18,7 +18,7 @@ $agrupado = in_array($tipo, ['productos', 'socios'], true);
             href="<?php echo $esc($urlInforme(['tipo' => $clave, 'pagina' => 1, 'socio' => 0, 'proveedor' => 0])); ?>"><?php echo $esc($nombre); ?></a>
     <?php endforeach; ?>
 </nav>
-<?php if (!Demo::activa()): ?>
+<?php if (!Demo::activa() && !(defined('CCSM_DISTRIBUTION') && CCSM_DISTRIBUTION)): ?>
     <a class="btn btn-outline-secondary mb-4" href="<?php echo URL_ROOT; ?>/informes/demo"><i class="bi bi-people me-1" aria-hidden="true"></i> Uso de la demo y sugerencias</a>
 <?php endif; ?>
 <?php if (!empty($error)): ?>

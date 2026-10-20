@@ -9,6 +9,14 @@ class Controller {
         // 1. Extraer los datos primero para que estén disponibles en el hilo de ejecución
         extract($data);
 
+        if (defined('CCSM_DISTRIBUTION') && CCSM_DISTRIBUTION && $view === 'auth/login') {
+            ob_start();
+            include ROOT_PATH . '/src/Views/auth/login-simple.php';
+            $content = ob_get_clean();
+            include ROOT_PATH . '/src/Views/layout/login.php';
+            return;
+        }
+
         $viewFile = ROOT_PATH . '/src/Views/' . $view . '.php';
 
         if (!file_exists($viewFile)) {

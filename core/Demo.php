@@ -8,7 +8,8 @@ class Demo
 
     public static function habilitada()
     {
-        return defined('DEMO_ENABLED') && DEMO_ENABLED === true;
+        return !(defined('CCSM_DISTRIBUTION') && CCSM_DISTRIBUTION)
+            && defined('DEMO_ENABLED') && DEMO_ENABLED === true;
     }
 
     public static function activa()

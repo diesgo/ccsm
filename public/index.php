@@ -1,5 +1,6 @@
 <?php
 // /public/index.php - LÍNEA 1 ABSOLUTA EN DESARROLLO LOCAL
+define('CCSM_DISTRIBUTION', is_file(dirname(__DIR__) . '/config/distribution.php'));
 
 // Algunos hostings envían install.php al router general aunque exista una
 // regla específica en .htaccess. En ese caso, abrir el instalador desde aquí.

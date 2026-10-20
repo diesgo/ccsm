@@ -37,10 +37,14 @@ class AuthController extends Controller
         }
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $username = trim($_POST['username'] ?? '');
-            $password = trim($_POST['password'] ?? '');
+            $password = $_POST['password'] ?? '';
+            if (!(defined('CCSM_DISTRIBUTION') && CCSM_DISTRIBUTION)) {
+                $password = trim($password);
+            }
 
             // 🌟 CUENTA DE PRIMER INICIO: solo vale mientras no exista ningún usuario en la base de datos
-            if ($username === 'admin' && $password === 'admin123' && User::count() === 0) {
+            if (!(defined('CCSM_DISTRIBUTION') && CCSM_DISTRIBUTION)
+                && $username === 'admin' && $password === 'admin123' && User::count() === 0) {
                 if (session_status() === PHP_SESSION_ACTIVE) {
                     session_regenerate_id(true);
                 }

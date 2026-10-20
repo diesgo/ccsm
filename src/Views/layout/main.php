@@ -167,7 +167,9 @@ $urlInicio = $puedeAdministrar ? rtrim(URL_ROOT, '/') . '/' : rtrim(URL_ROOT, '/
     <?php if (!$esVistaTpv): ?>
         <footer class="bg-dark text-secondary py-3 text-center border-top border-secondary">
             <small>&copy; <?php echo date('Y'); ?> GreenPower CCSM - 100% Local.</small>
-            <a href="<?php echo URL_ROOT; ?>/contacto" class="text-light d-block small mt-1">¿Hablamos?</a>
+            <?php if (!(defined('CCSM_DISTRIBUTION') && CCSM_DISTRIBUTION)): ?>
+                <a href="<?php echo URL_ROOT; ?>/contacto" class="text-light d-block small mt-1">¿Hablamos?</a>
+            <?php endif; ?>
         </footer>
     <?php endif; ?>
 

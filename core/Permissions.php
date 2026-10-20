@@ -30,7 +30,7 @@ class Permissions
 
     public static function definitions(): array
     {
-        return [
+        $definitions = [
             'Club' => [
                 'ver_socios' => 'Consultar socios',
                 'crear_socios' => 'Dar de alta socios',
@@ -78,6 +78,10 @@ class Permissions
                 'edit_configuracion' => 'Modificar configuración',
             ],
         ];
+        if (defined('CCSM_DISTRIBUTION') && CCSM_DISTRIBUTION) {
+            unset($definitions['Control']['ver_bandeja_contacto'], $definitions['Control']['edit_bandeja_contacto']);
+        }
+        return $definitions;
     }
 
     public static function keys(): array
@@ -226,6 +230,9 @@ class Permissions
         foreach ($definitions as $name => $items) {
             $visible = [];
             foreach ($items as $item) {
+                if (defined('CCSM_DISTRIBUTION') && CCSM_DISTRIBUTION && $item['url'] === '/contacto/bandeja') {
+                    continue;
+                }
                 foreach ($item['permission'] as $permission) {
                     if ((int) ($permissions[$permission] ?? 0) === 1) {
                         $visible[] = $item;

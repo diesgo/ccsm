@@ -168,14 +168,68 @@ def run(prefix, archive_path=None):
             assert status == 200 and url.endswith(prefix + "/login")
             assert "<h1" in markup and "Entrar" in markup
             assert "demo/entrar" not in markup and "contacto" not in markup and "<script" not in markup
+            language_token = re.search(r'name="idioma_csrf" value="([^"]+)"', markup)[1]
+            assert re.findall(r'<option value="([^"]+)" lang=', markup) == ["es"]
+            assert get("/idioma", {"idioma_csrf": "incorrecto", "idioma": "en"})[0] == 403
+            assert get("/idioma", {"idioma_csrf": language_token, "idioma": "xx"})[0] == 400
+            assert get("/idioma", {"idioma_csrf": language_token, "idioma": "en"})[0] == 400
+            for language, word in (("en", "Sign in"), ("ca", "Inicia la sessió"),
+                                   ("de", "Anmelden"), ("nl", "Inloggen")):
+                pack = builder.build_language_pack(
+                    language, app.parent / f"language-{language}.zip", 1780272000
+                )
+                catalog_path = f"core/idiomas/{language}.php"
+                with zipfile.ZipFile(pack) as language_archive:
+                    catalog = language_archive.read(catalog_path)
+                destination = app / catalog_path
+                destination.parent.mkdir(parents=True, exist_ok=True)
+                destination.write_bytes(catalog)
+                status, markup, _ = get("/login")
+                assert status == 200 and f'<option value="{language}" lang="{language}"' in markup
+                status, markup, _ = get("/idioma", {"idioma_csrf": language_token, "idioma": language,
+                                                    "retorno": prefix + "/login"})
+                assert status == 200 and f'<html lang="{language}">' in markup and word in markup
+            status, markup, url = get("/idioma", {"idioma_csrf": language_token, "idioma": "en",
+                                                  "retorno": "//external.invalid/"})
+            assert status == 200 and "/login" in url and "Sign in" in markup
+            assert "Incorrect username or password." in get("/login", {"username": "admin", "password": "admin123"})[1]
             assert get("/compras/crear")[2].endswith(prefix + "/login")
+            get("/idioma", {"idioma_csrf": language_token, "idioma": "es", "retorno": prefix + "/login"})
             assert "incorrectos" in get("/login", {"username": "admin", "password": "admin123"})[1]
-            for path in ("/demo/entrar", "/demo/actividad", "/contacto", "/contacto/bandeja", "/informes/demo"):
+            for path in ("/inicio", "/descargar", "/demo", "/demo/entrar", "/demo/actividad", "/contacto", "/contacto/bandeja", "/informes/demo"):
                 assert get(path)[0] == 404
                 assert get(path, {})[0] == 404
             status, markup, url = get("/login", {"username": "admin-instalado", "password": password})
             assert status == 200 and url.endswith(prefix + "/")
             assert "Administración" in markup and "contacto/bandeja" not in markup
+            language_token = re.search(r'name="idioma_csrf" value="([^"]+)"', markup)[1]
+            local_php(f"""$db = Database::conectarServidor(); $db->exec("USE `{database}`");
+                $db->exec("ALTER TABLE users DROP COLUMN idioma");""")
+            status, markup, _ = get("/idioma", {"idioma_csrf": language_token, "idioma": "de", "retorno": prefix + "/"})
+            assert status == 200 and "No se pudo guardar el idioma" in markup
+            local_php(f"""$db = Database::conectarServidor(); $db->exec("USE `{database}`");
+                $db->exec(file_get_contents('migracion_idioma_usuario.sql'));""")
+            status, markup, _ = get("/idioma", {"idioma_csrf": language_token, "idioma": "de", "retorno": prefix + "/"})
+            assert status == 200 and 'lang="de"' in markup and "Verwaltung" in markup
+            other_client = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
+            status, other_markup, _ = request(other_client, base, prefix + "/login",
+                                               {"username": "admin-instalado", "password": password})
+            assert status == 200 and 'lang="de"' in other_markup and "Verwaltung" in other_markup
+            (app / "core/idiomas/de.php").unlink()
+            fallback_client = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
+            status, fallback_markup, _ = request(fallback_client, base, prefix + "/login",
+                                                 {"username": "admin-instalado", "password": password})
+            assert status == 200 and 'lang="es"' in fallback_markup and "Administración" in fallback_markup
+            local_php(f"""$db = Database::conectarServidor(); $db->exec("USE `{database}`");
+                $db->exec("INSERT INTO users (nombre, email, username, password, perfil_id, activo)
+                    SELECT 'Otro', 'otro@example.invalid', 'admin-otro', password, 1, 1 FROM users
+                    WHERE username = 'admin-instalado'");""")
+            third_client = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
+            status, third_markup, _ = request(third_client, base, prefix + "/login",
+                                               {"username": "admin-otro", "password": password})
+            assert status == 200 and 'lang="es"' in third_markup and "Administración" in third_markup
+            status, markup, _ = get("/idioma", {"idioma_csrf": language_token, "idioma": "es", "retorno": prefix + "/"})
+            assert status == 200 and "Administración" in markup
             for path, expected in (("/compras/crear", "Registrar"), ("/dispensario", "socios"),
                                    ("/informes", "Informes"), ("/usuarios/nuevo", "Heredar")):
                 status, markup, _ = get(path)

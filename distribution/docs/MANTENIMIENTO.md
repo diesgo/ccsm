@@ -34,6 +34,24 @@ No uses sincronizaciones que borren archivos remotos ni paquetes de la web
 oficial para sustituir esta edición. Elimina los instaladores que reaparezcan
 al actualizar. No vuelvas a ejecutar el instalador sobre una base con datos.
 
+## Añadir un idioma opcional
+
+El paquete base incluye español. Cada idioma adicional se distribuye en su
+propio ZIP (`-en`, `-ca`, `-de` o `-nl`) y no necesita una migración de base de
+datos.
+
+1. Descarga el paquete de idioma correspondiente y verifica su archivo `.sha256`.
+2. Haz una copia de seguridad de la instalación.
+3. Extrae el ZIP en tu ordenador y sube por FTP/SFTP únicamente el archivo
+   `core/idiomas/<idioma>.php`, conservando esa ruta dentro de la aplicación.
+4. Recarga la página. El idioma aparecerá en el selector y cada persona podrá
+   elegirlo; la preferencia se guarda en su cuenta.
+
+No reemplaces `core/traducciones.php`, no subas el ZIP a una carpeta pública y
+no elimines las reglas de protección de `core/`. Si retiras un catálogo, las
+cuentas que lo tuvieran seleccionado volverán a español hasta que se instale
+otra vez.
+
 ## Restauración y retroceso
 
 Si falla una actualización, mantén el servicio detenido. Restaura conjuntamente

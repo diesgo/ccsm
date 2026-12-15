@@ -35,7 +35,7 @@ class Router
         $url = strtolower($url);
 
         if (defined('CCSM_DISTRIBUTION') && CCSM_DISTRIBUTION
-            && ($url === 'demo' || strpos($url, 'demo/') === 0
+            && ($url === 'inicio' || $url === 'descargar' || $url === 'demo' || strpos($url, 'demo/') === 0
                 || $url === 'contacto' || strpos($url, 'contacto/') === 0
                 || $url === 'informes/demo')) {
             $this->send404();

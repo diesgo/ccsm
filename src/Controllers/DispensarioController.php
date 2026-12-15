@@ -30,7 +30,7 @@ class DispensarioController extends Controller
         }
 
         $this->render('dispensario/index', [
-            'titulo'       => 'Terminal TPV - Dispensario',
+            'titulo'       => Idioma::texto('dispensario') . ' - GreenPower',
             'layout'       => 'tpv',
             'socios'       => Socio::all(),
             'productos'    => Producto::all(),
@@ -62,7 +62,7 @@ class DispensarioController extends Controller
 
             if ($idSocio <= 0 || $idProducto <= 0 || $cantidad <= 0 || $total <= 0) {
                 AnaliticaDemo::resultado(false);
-                echo json_encode(['success' => false, 'message' => 'Parámetros de retirada de mostrador incompletos.']);
+                echo json_encode(['success' => false, 'message' => Idioma::texto('err_tpv_parametros')]);
                 exit;
             }
 
@@ -71,15 +71,15 @@ class DispensarioController extends Controller
             AnaliticaDemo::resultado($resultado === true);
 
             if ($resultado === true) {
-                echo json_encode(['success' => true, 'message' => 'Línea de venta guardada correctamente.']);
+                echo json_encode(['success' => true, 'message' => Idioma::texto('tpv_linea_guardada')]);
             } else {
                 // CORRECCIÓN MÁGICA: Si es un texto de error de MariaDB, lo envolvemos en un JSON válido
-                echo json_encode(['success' => false, 'message' => 'Conflicto contable: ' . $resultado]);
+                echo json_encode(['success' => false, 'message' => Idioma::texto('err_tpv_conflicto') . ': ' . self::traducirErrorVenta($resultado)]);
             }
             exit;
         }
 
-        echo json_encode(['success' => false, 'message' => 'Método de petición no permitido.']);
+        echo json_encode(['success' => false, 'message' => Idioma::texto('err_tpv_metodo')]);
         exit;
     }
 
@@ -106,7 +106,7 @@ class DispensarioController extends Controller
                 'historial' => $historialSocio
             ]);
         } else {
-            echo json_encode(['success' => false, 'message' => 'Socio no localizado.']);
+            echo json_encode(['success' => false, 'message' => Idioma::texto('err_tpv_socio')]);
         }
         exit;
     }
@@ -152,12 +152,12 @@ class DispensarioController extends Controller
                     exit;
                 } catch (PDOException $e) {
                     AnaliticaDemo::resultado(false);
-                    echo json_encode(['success' => false, 'message' => 'Error de persistencia SQL: ' . $e->getMessage()]);
+                    echo json_encode(['success' => false, 'message' => Idioma::texto('err_tpv_sql') . ': ' . $e->getMessage()]);
                     exit;
                 }
             }
             AnaliticaDemo::resultado(false);
-            echo json_encode(['success' => false, 'message' => 'Variables de entrada inválidas o nulas.']);
+            echo json_encode(['success' => false, 'message' => Idioma::texto('err_tpv_entrada')]);
             exit;
         }
     }
@@ -169,7 +169,7 @@ class DispensarioController extends Controller
     {
         if (!Permissions::allows('anular_ventas')) {
             http_response_code(403);
-            echo 'No tienes permiso para anular ventas.';
+            echo htmlspecialchars(Idioma::texto('err_tpv_permiso'), ENT_QUOTES, 'UTF-8');
             exit;
         }
 
@@ -188,19 +188,37 @@ class DispensarioController extends Controller
 
             $resultado = $metodo
                 ? call_user_func([Venta::class, $metodo], $idVenta)
-                : 'El modelo Venta no dispone de un método de anulación.';
+                : Idioma::texto('err_tpv_anular_metodo');
             AnaliticaDemo::resultado($resultado === true);
 
             if ($resultado === true) {
                 header('Location: ' . URL_ROOT . '/dispensario');
                 exit;
             } else {
-                die("Error en el reembolso: " . $resultado);
+                die(htmlspecialchars(Idioma::texto('err_tpv_reembolso') . ': ' . self::traducirErrorVenta($resultado), ENT_QUOTES, 'UTF-8'));
             }
         }
 
         header('Location: ' . URL_ROOT . '/dispensario');
         exit;
+    }
+
+    private static function traducirErrorVenta(string $mensaje): string
+    {
+        $exactos = [
+            'Existencias insuficientes de este artículo en el mostrador.' => 'err_venta_stock',
+            'El socio no dispone de saldo suficiente en el monedero prepago.' => 'err_venta_saldo',
+            'El ticket de venta solicitado no existe en la caja de hoy.' => 'err_venta_ticket',
+        ];
+        if (isset($exactos[$mensaje])) {
+            return Idioma::texto($exactos[$mensaje]);
+        }
+        foreach (['Fallo crítico en MariaDB: ' => 'err_venta_mariadb', 'Error de base de datos en la reversión: ' => 'err_venta_reversion'] as $prefijo => $clave) {
+            if (str_starts_with($mensaje, $prefijo)) {
+                return Idioma::texto($clave) . ': ' . substr($mensaje, strlen($prefijo));
+            }
+        }
+        return $mensaje;
     }
 }
 ?>

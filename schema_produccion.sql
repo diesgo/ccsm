@@ -784,6 +784,7 @@ CREATE TABLE `users` (
   `email` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL,
   `username` varchar(40) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL,
   `password` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL,
+  `idioma` varchar(5) NOT NULL DEFAULT 'es',
   `perfil_id` int(9) NOT NULL DEFAULT 1,
   `activo` tinyint(1) NOT NULL DEFAULT 0,
   `date_add_user` timestamp NOT NULL DEFAULT current_timestamp(),

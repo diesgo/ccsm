@@ -2,7 +2,7 @@
 // /src/Middleware/AuthMiddleware.php
 
 class AuthMiddleware {
-    private static $rutasPublicas = ['login', 'logout', 'demo/entrar', 'demo/salir', 'demo/actividad', 'contacto'];
+    private static $rutasPublicas = ['inicio', 'descargar', 'demo', 'login', 'logout', 'idioma', 'demo/entrar', 'demo/salir', 'demo/actividad', 'contacto'];
 
     public static function handle($url) {
         require_once ROOT_PATH . '/core/Permissions.php';
@@ -14,7 +14,7 @@ class AuthMiddleware {
         }
 
         if (empty($url) && !isset($_SESSION['user_id'])) {
-            header('Location: ' . URL_ROOT . '/login');
+            header('Location: ' . URL_ROOT . ((defined('CCSM_DISTRIBUTION') && CCSM_DISTRIBUTION) ? '/login' : '/inicio'));
             exit;
         }
 

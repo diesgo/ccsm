@@ -58,6 +58,7 @@ if (defined('APP_ENV') && APP_ENV === 'production') {
 error_reporting(E_ALL);
 
 require_once dirname(__DIR__) . '/config/database.php';
+require_once dirname(__DIR__) . '/core/Idioma.php';
 require_once dirname(__DIR__) . '/core/Demo.php';
 require_once dirname(__DIR__) . '/core/AnaliticaDemo.php';
 require_once dirname(__DIR__) . '/core/Router.php';
@@ -70,7 +71,7 @@ if (Demo::activa()) {
         error_log('Sesión demo no disponible: ' . $e->getMessage());
         $registroId = $_SESSION['demo']['registro_id'] ?? null;
         $csrfSalida = $_SESSION['demo_salida_csrf'] ?? null;
-        $contactoContexto = array_intersect_key($_SESSION, array_flip(['contacto_csrf', 'contacto_ultimo_envio']));
+        $contactoContexto = array_intersect_key($_SESSION, array_flip(['contacto_csrf', 'contacto_ultimo_envio', 'idioma']));
         try {
             Demo::terminar();
         } catch (PDOException | RuntimeException $limpieza) {
@@ -117,6 +118,10 @@ $router->get('informes/demo', 'InformeController@demo');
 // Módulo de Autenticación y Sesiones
 $router->get('login', 'AuthController@showLogin');
 $router->post('login', 'AuthController@login');
+$router->get('inicio', 'SitioController@inicio');
+$router->get('descargar', 'SitioController@descargas');
+$router->get('demo', 'AuthController@showDemo');
+$router->post('idioma', 'IdiomaController@cambiar');
 $router->get('logout', 'AuthController@logout');
 $router->post('demo/entrar', 'AuthController@demo');
 $router->get('demo/imagen', 'DemoController@imagen');

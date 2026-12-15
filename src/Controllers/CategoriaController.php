@@ -9,7 +9,7 @@ class CategoriaController extends Controller {
     // Listar todas las categorías
     public function index() {
         $this->render('categorias/index', [
-            'titulo'     => 'Categorías de Inventario - GreenPower',
+            'titulo'     => Idioma::texto('cat_titulo') . ' - GreenPower',
             'categorias' => Categoria::all()
         ]);
     }
@@ -23,19 +23,23 @@ class CategoriaController extends Controller {
             $icono = is_string($_POST['icono'] ?? '') ? trim($_POST['icono'] ?? '') : null;
 
             $error = null;
+            $errorCampo = null;
             if ($nombre === '') {
-                $error = 'Introduce el nombre de la categoría.';
+                $error = Idioma::texto('cat_error_nombre');
+                $errorCampo = 'categoria';
             } elseif ($icono === null || !array_key_exists($icono, Categoria::iconosDisponibles())) {
-                $error = 'Selecciona un icono válido.';
+                $error = Idioma::texto('cat_error_icono');
+                $errorCampo = 'icono';
             } elseif (!Categoria::save($nombre, $activo, $servicio_id, $icono)) {
-                $error = 'No se pudo guardar la categoría. Revisa el registro de errores del servidor.';
+                $error = Idioma::texto('cat_error_guardar');
             }
             if ($error !== null) {
                 $this->render('categorias/index', [
-                    'titulo' => 'Categorías de Inventario - GreenPower',
+                    'titulo' => Idioma::texto('cat_titulo') . ' - GreenPower',
                     'categorias' => Categoria::all(),
                     'formulario' => ['categoria' => $nombre, 'activo' => $activo, 'servicio_id' => $servicio_id, 'icono' => $icono ?? ''],
-                    'error' => $error
+                    'error' => $error,
+                    'errorCampo' => $errorCampo
                 ]);
                 return;
             }
@@ -57,7 +61,7 @@ class CategoriaController extends Controller {
         }
 
         $this->render('categorias/edit', [
-            'titulo'    => 'Modificar Categoría - GreenPower',
+            'titulo'    => Idioma::texto('cat_modificar') . ' - GreenPower',
             'categoria' => $categoria
         ]);
     }
@@ -74,25 +78,29 @@ class CategoriaController extends Controller {
             if (!$categoria) {
                 http_response_code(404);
                 $this->render('categorias/index', [
-                    'titulo' => 'Categorías de Inventario - GreenPower',
+                    'titulo' => Idioma::texto('cat_titulo') . ' - GreenPower',
                     'categorias' => Categoria::all(),
-                    'error' => 'La categoría no existe.'
+                    'error' => Idioma::texto('cat_error_inexistente')
                 ]);
                 return;
             }
             $error = null;
+            $errorCampo = null;
             if ($nombre === '') {
-                $error = 'Introduce el nombre de la categoría.';
+                $error = Idioma::texto('cat_error_nombre');
+                $errorCampo = 'categoria';
             } elseif ($icono === null || !array_key_exists($icono, Categoria::iconosDisponibles())) {
-                $error = 'Selecciona un icono válido.';
+                $error = Idioma::texto('cat_error_icono');
+                $errorCampo = 'icono';
             } elseif (!Categoria::update($id, $nombre, $activo, $servicio_id, $icono)) {
-                $error = 'No se pudo guardar la categoría. Revisa el registro de errores del servidor.';
+                $error = Idioma::texto('cat_error_guardar');
             }
             if ($error !== null) {
                 $this->render('categorias/edit', [
-                    'titulo' => 'Modificar Categoría - GreenPower',
+                    'titulo' => Idioma::texto('cat_modificar') . ' - GreenPower',
                     'categoria' => array_merge($categoria, ['categoria' => $nombre, 'activo' => $activo, 'servicio_id' => $servicio_id, 'icono' => $icono ?? '']),
-                    'error' => $error
+                    'error' => $error,
+                    'errorCampo' => $errorCampo
                 ]);
                 return;
             }

@@ -10,7 +10,7 @@ DirectoryIndex index.php
     RewriteRule ^(config|core|src|logs|sessions_temp|bin|tests)(/|$) - [F,L,NC]
 
     # Recursos públicos e instalador: se sirven desde /public sin cambiar la URL.
-    RewriteRule ^(css|js|uploads)(/.*)?$ public/$1$2 [L,NC]
+    RewriteRule ^(css|js|uploads|descargas)(/.*)?$ public/$1$2 [L,NC]
     RewriteRule ^install\.php$ public/install.php [L,NC]
 
     # Las rutas restantes se procesan con el router de la aplicación.

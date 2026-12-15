@@ -1,5 +1,16 @@
 <?php
 
+class ValidacionVisitanteException extends InvalidArgumentException
+{
+    public $campos;
+
+    public function __construct($mensaje, array $campos)
+    {
+        parent::__construct($mensaje);
+        $this->campos = $campos;
+    }
+}
+
 class RegistroDemo
 {
     private static function conexion()
@@ -15,18 +26,18 @@ class RegistroDemo
         $nombre = $entrada['demo_nombre'] ?? '';
         $email = $entrada['demo_email'] ?? '';
         if (!is_string($nombre) || !is_string($email)) {
-            throw new InvalidArgumentException('Introduce un nombre y un email válidos.');
+            throw new ValidacionVisitanteException('Introduce un nombre y un email válidos.', ['nombre', 'email']);
         }
         $nombre = trim($nombre);
         $email = strtolower(trim($email));
         if ($nombre === '' || mb_strlen($nombre) > 100) {
-            throw new InvalidArgumentException('El nombre es obligatorio y debe tener como máximo 100 caracteres.');
+            throw new ValidacionVisitanteException('El nombre es obligatorio y debe tener como máximo 100 caracteres.', ['nombre']);
         }
         if (strlen($email) > 254 || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
-            throw new InvalidArgumentException('Introduce una dirección de email válida.');
+            throw new ValidacionVisitanteException('Introduce una dirección de email válida.', ['email']);
         }
         if (($entrada['demo_aviso'] ?? '') !== '1') {
-            throw new InvalidArgumentException('Confirma que has leído el aviso sobre el registro de la demo.');
+            throw new ValidacionVisitanteException('Confirma que has leído el aviso sobre el registro de la demo.', ['aviso']);
         }
         return ['nombre' => $nombre, 'email' => $email];
     }

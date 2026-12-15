@@ -22,7 +22,7 @@ class SocioController extends Controller
 
         // Enviamos los datos empaquetados a la vista de Bootstrap en local
         $this->render('socios/index', [
-            'titulo' => 'Gestión de Socios - GreenPower',
+            'titulo' => Idioma::texto('soc_titulo') . ' - GreenPower',
             'socios' => $listaSocios,
             'busqueda' => $busqueda
         ]);
@@ -34,7 +34,7 @@ class SocioController extends Controller
     public function create()
     {
         $this->render('socios/create', [
-            'titulo'   => 'Nuevo Socio - GreenPower',
+            'titulo'   => Idioma::texto('soc_inscripcion') . ' - GreenPower',
             'generos'  => Socio::getGeneros(),
             'paises'   => Socio::getPaises(),
             'cuotas'   => Socio::getCuotas() // 🌟 Inyectamos las tarifas de la nueva tabla maestra
@@ -114,9 +114,9 @@ class SocioController extends Controller
                 }
                 if ($errorImagen !== null) {
                     $etiquetas = [
-                        'imagen_perfil' => 'Foto de perfil',
-                        'idFront' => 'Documento (anverso)',
-                        'idBack' => 'Documento (reverso)'
+                        'imagen_perfil' => Idioma::texto('soc_foto'),
+                        'idFront' => Idioma::texto('soc_anverso'),
+                        'idBack' => Idioma::texto('soc_reverso')
                     ];
                     $erroresSubida[] = $etiquetas[$campo] . ': ' . $errorImagen;
                 }
@@ -129,7 +129,7 @@ class SocioController extends Controller
                     $multiplicadores = ['K' => 1024, 'M' => 1048576, 'G' => 1073741824];
                     $limiteBytes = (int) $coincidencias[1] * ($multiplicadores[strtoupper($coincidencias[2] ?? '')] ?? 1);
                     if ($limiteBytes > 0 && (int) $_SERVER['CONTENT_LENGTH'] > $limiteBytes) {
-                        $erroresSubida[] = 'El formulario supera el límite total de subida de PHP (' . $limitePost . '). Reduce el tamaño de la imagen.';
+                        $erroresSubida[] = sprintf(Idioma::texto('err_subida_post'), $limitePost);
                     }
                 }
             }
@@ -154,7 +154,7 @@ class SocioController extends Controller
                             unlink($rutaNueva);
                         }
                     }
-                    $erroresSubida[] = 'No se pudieron guardar los datos del socio; las nuevas imágenes no quedaron asociadas.';
+                    $erroresSubida[] = Idioma::texto('err_socio_actualizar_imagen');
                 }
             } else {
                 foreach ($imagenesSubidas as $nombreImagen) {
@@ -163,7 +163,7 @@ class SocioController extends Controller
                         unlink($rutaNueva);
                     }
                 }
-                $erroresSubida[] = 'No se pudieron guardar los datos del socio.';
+                $erroresSubida[] = Idioma::texto('err_socio_actualizar');
             }
 
             if ($erroresSubida) {
@@ -190,7 +190,7 @@ class SocioController extends Controller
         }
 
         $this->render('socios/edit', [
-            'titulo'   => 'Ficha de Socio - GreenPower',
+            'titulo'   => Idioma::texto('tpv_ficha') . ' - GreenPower',
             'socio'    => $socio,
             'generos'  => Socio::getGeneros(),
             'paises'   => Socio::getPaises(),
@@ -211,16 +211,7 @@ class SocioController extends Controller
             return [null, null];
         }
         if ($archivo['error'] !== UPLOAD_ERR_OK) {
-            $errores = [
-                UPLOAD_ERR_INI_SIZE => 'La imagen supera el límite de tamaño permitido por PHP.',
-                UPLOAD_ERR_FORM_SIZE => 'La imagen supera el tamaño máximo permitido por el formulario.',
-                UPLOAD_ERR_PARTIAL => 'La imagen solo se recibió parcialmente. Inténtalo de nuevo.',
-                UPLOAD_ERR_NO_TMP_DIR => 'El servidor no tiene configurada una carpeta temporal para subir archivos.',
-                UPLOAD_ERR_CANT_WRITE => 'El servidor no pudo escribir el archivo subido.',
-                UPLOAD_ERR_EXTENSION => 'Una extensión de PHP detuvo la subida de la imagen.'
-            ];
-
-            return [null, $errores[$archivo['error']] ?? 'No se pudo recibir la imagen (error ' . intval($archivo['error']) . ').'];
+            return [null, Idioma::errorSubida((int) $archivo['error'])];
         }
 
         $extension = strtolower(pathinfo($archivo['name'], PATHINFO_EXTENSION));
@@ -231,19 +222,19 @@ class SocioController extends Controller
             'webp' => 'image/webp'
         ];
         if (!isset($tiposPermitidos[$extension]) || !is_uploaded_file($archivo['tmp_name'])) {
-            return [null, 'Formato de imagen no válido. Usa JPG, PNG o WEBP.'];
+            return [null, Idioma::texto('err_imagen_formato')];
         }
 
         $tipoDetectado = (new finfo(FILEINFO_MIME_TYPE))->file($archivo['tmp_name']);
         if ($tipoDetectado !== $tiposPermitidos[$extension]) {
-            return [null, 'El contenido del archivo no coincide con una imagen JPG, PNG o WEBP válida.'];
+            return [null, Idioma::texto('err_imagen_contenido')];
         }
 
         if (!is_dir($uploadDir) && !mkdir($uploadDir, 0775, true) && !is_dir($uploadDir)) {
-            return [null, 'No se pudo crear la carpeta para las imágenes de socios.'];
+            return [null, Idioma::texto('err_soc_directorio')];
         }
         if (!is_writable($uploadDir)) {
-            return [null, 'El servidor no tiene permiso para escribir en la carpeta de imágenes de socios.'];
+            return [null, Idioma::texto('err_soc_permiso')];
         }
 
         $prefijos = [
@@ -253,7 +244,7 @@ class SocioController extends Controller
         ];
         $nombre = $prefijos[$campo] . '_' . bin2hex(random_bytes(8)) . '.' . $extension;
         if (!move_uploaded_file($archivo['tmp_name'], $uploadDir . $nombre)) {
-            return [null, 'El servidor recibió la imagen, pero no pudo guardarla en la carpeta de socios.'];
+            return [null, Idioma::texto('err_soc_guardar_imagen')];
         }
 
         return [$nombre, null];

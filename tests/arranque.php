@@ -3,7 +3,7 @@
 $raiz = sys_get_temp_dir() . '/ccsm_arranque_' . bin2hex(random_bytes(12));
 $archivos = [
     'public/index.php', 'config/config.php', 'config/database.php',
-    'core/Demo.php', 'core/AnaliticaDemo.php', 'src/Models/RegistroDemo.php',
+    'core/Demo.php', 'core/Idioma.php', 'core/AnaliticaDemo.php', 'src/Models/RegistroDemo.php',
     'core/Router.php',
 ];
 $carpetas = ['public', 'config', 'core', 'src', 'src/Models', 'sessions_temp', 'logs'];
@@ -17,7 +17,7 @@ try {
             throw new RuntimeException('No se pudo crear una carpeta de prueba.');
         }
     }
-    foreach (['public/index.php', 'core/Demo.php', 'core/AnaliticaDemo.php', 'src/Models/RegistroDemo.php'] as $archivo) {
+    foreach (['public/index.php', 'core/Demo.php', 'core/Idioma.php', 'core/AnaliticaDemo.php', 'src/Models/RegistroDemo.php'] as $archivo) {
         if (!copy(__DIR__ . '/../' . $archivo, $raiz . '/' . $archivo)) {
             throw new RuntimeException('No se pudo copiar el código de prueba.');
         }

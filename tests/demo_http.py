@@ -51,7 +51,7 @@ EMAIL_PRUEBA = "test-" + uuid.uuid4().hex + "@example.invalid"
 
 
 def entrar(cliente):
-    html = pedir(cliente, "/login")
+    html = pedir(cliente, "/demo")
     csrf = re.search(r'name="csrf" value="([^"]+)"', html).group(1)
     return pedir(cliente, "/demo/entrar", {
         "demo_nombre": "Visitante de prueba HTTP",
@@ -138,7 +138,7 @@ def subir_foto(cliente):
 antes = huella_real()
 uno, dos = navegador(), navegador()
 try:
-    assert "Entrar en demo" in pedir(uno, "/login")
+    assert "Entrar en demo" in pedir(uno, "/demo")
     contacto = pedir(uno, "/contacto")
     csrf_contacto = re.search(r'name="csrf" value="([^"]+)"', contacto).group(1)
     contacto_datos = {

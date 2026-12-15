@@ -9,7 +9,7 @@ class VariedadController extends Controller {
     // Listar variedades
     public function index() {
         $this->render('variedades/index', [
-            'titulo'     => 'Variedades y Tipos - GreenPower',
+            'titulo'     => Idioma::texto('var_titulo') . ' - GreenPower',
             'variedades' => Variedad::all()
         ]);
     }
@@ -42,7 +42,7 @@ class VariedadController extends Controller {
         }
 
         $this->render('variedades/edit', [
-            'titulo'   => 'Modificar Tipo - GreenPower',
+            'titulo'   => Idioma::texto('var_modificar') . ' - GreenPower',
             'variedad' => $variedad
         ]);
     }

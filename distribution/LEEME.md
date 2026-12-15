@@ -19,6 +19,10 @@ usuario, contraseña y botón Entrar. No hay portada comercial, acceso a demo
 ni formulario de contacto. Tras identificarte accedes a Administración o al
 Dispensario según tus permisos.
 
+La aplicación recién instalada está en español. Los paquetes de idioma
+opcionales se distribuyen por separado; consulta
+[Mantenimiento](docs/MANTENIMIENTO.md) para añadirlos después.
+
 ## Documentación incluida
 
 - [Instalación y primera puesta en marcha](docs/INSTALACION.md).

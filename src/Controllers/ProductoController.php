@@ -45,7 +45,7 @@ class ProductoController extends Controller
 
         // Enviamos la matriz completa con los nombres de categorías listos a la vista
         $this->render('productos/index', [
-            'titulo'    => 'Inventario de Almacén - GreenPower',
+            'titulo'    => Idioma::texto('inv_titulo') . ' - GreenPower',
             'productos' => $productosMapeados,
             'categorias' => Categoria::all(),
             'categoriaFiltro' => $categoriaFiltro,
@@ -77,7 +77,7 @@ class ProductoController extends Controller
         }
 
         $this->render('productos/edit', [
-            'titulo'     => 'Editar Producto - GreenPower',
+            'titulo'     => Idioma::texto('inv_editar_producto') . ' - GreenPower',
             'producto'   => $producto,
             'categorias' => Categoria::all(), // Envía el servicio_id real para discriminar el granel
             'variedades' => Variedad::all(),
@@ -108,8 +108,8 @@ class ProductoController extends Controller
             if ($nombre === '' || $id <= 0 || !$prodActual) {
                 $errorFormulario = !$_FILES ? self::guardarImagenProducto()[1] : null;
                 $_SESSION['producto_imagen_error'] = $errorFormulario ?? ($nombre === ''
-                    ? 'Introduce el nombre del artículo. No se ha guardado ninguna imagen.'
-                    : 'El artículo no existe. No se ha guardado ninguna imagen.');
+                    ? Idioma::texto('err_producto_nombre')
+                    : Idioma::texto('err_producto_inexistente'));
                 header('Location: ' . URL_ROOT . '/productos');
                 exit;
             }
@@ -136,7 +136,7 @@ class ProductoController extends Controller
                     if ($imagenSubida !== null) {
                         unlink(Demo::carpetaImagenes('productos') . $imagenSubida);
                     }
-                    $_SESSION['producto_imagen_error'] = 'No se pudieron guardar los cambios del artículo; la imagen no quedó asociada.';
+                    $_SESSION['producto_imagen_error'] = Idioma::texto('err_producto_actualizar');
                 }
             }
 
@@ -160,7 +160,7 @@ class ProductoController extends Controller
         }
 
         $this->render('productos/create', [
-            'titulo'     => 'Añadir Producto - GreenPower',
+            'titulo'     => Idioma::texto('inv_anadir') . ' - GreenPower',
             'categorias' => Categoria::all(), // Envía las familias para asociar los IDs
             'variedades' => Variedad::all(),   // Envía los tipos orgánicos, picantes, etc.
             'margen'     => Configuracion::margenBeneficio(),
@@ -189,7 +189,7 @@ class ProductoController extends Controller
 
             if ($nombre === '') {
                 $errorFormulario = !$_FILES ? self::guardarImagenProducto()[1] : null;
-                $_SESSION['producto_imagen_error'] = $errorFormulario ?? 'Introduce el nombre del artículo. No se ha guardado ninguna imagen.';
+                $_SESSION['producto_imagen_error'] = $errorFormulario ?? Idioma::texto('err_producto_nombre');
                 header('Location: ' . URL_ROOT . '/productos');
                 exit;
             }
@@ -210,7 +210,7 @@ class ProductoController extends Controller
                     if ($imagenSubida !== null) {
                         unlink(Demo::carpetaImagenes('productos') . $imagenSubida);
                     }
-                    $_SESSION['producto_imagen_error'] = 'No se pudo guardar el artículo; la imagen no quedó asociada.';
+                    $_SESSION['producto_imagen_error'] = Idioma::texto('err_producto_crear');
                 }
             }
 
@@ -228,7 +228,7 @@ class ProductoController extends Controller
                 $multiplicadores = ['K' => 1024, 'M' => 1048576, 'G' => 1073741824];
                 $limiteBytes = (int) $coincidencias[1] * ($multiplicadores[strtoupper($coincidencias[2] ?? '')] ?? 1);
                 if ($limiteBytes > 0 && $longitudSolicitud > $limiteBytes) {
-                    return [null, 'El formulario supera el límite total de subida de PHP (' . $limitePost . '). Reduce el tamaño de la imagen.'];
+                    return [null, sprintf(Idioma::texto('err_subida_post'), $limitePost)];
                 }
             }
 
@@ -240,16 +240,7 @@ class ProductoController extends Controller
             return [null, null];
         }
         if ($archivo['error'] !== UPLOAD_ERR_OK) {
-            $errores = [
-                UPLOAD_ERR_INI_SIZE => 'La imagen supera el límite de tamaño permitido por PHP.',
-                UPLOAD_ERR_FORM_SIZE => 'La imagen supera el tamaño máximo permitido por el formulario.',
-                UPLOAD_ERR_PARTIAL => 'La imagen solo se recibió parcialmente. Inténtalo de nuevo.',
-                UPLOAD_ERR_NO_TMP_DIR => 'El servidor no tiene configurada una carpeta temporal para subir archivos.',
-                UPLOAD_ERR_CANT_WRITE => 'El servidor no pudo escribir el archivo subido.',
-                UPLOAD_ERR_EXTENSION => 'Una extensión de PHP detuvo la subida de la imagen.'
-            ];
-
-            return [null, $errores[$archivo['error']] ?? 'No se pudo recibir la imagen (error ' . intval($archivo['error']) . ').'];
+            return [null, Idioma::errorSubida((int) $archivo['error'])];
         }
 
         $extension = strtolower(pathinfo($archivo['name'], PATHINFO_EXTENSION));
@@ -260,25 +251,25 @@ class ProductoController extends Controller
             'webp' => 'image/webp'
         ];
         if (!isset($tiposPermitidos[$extension]) || !is_uploaded_file($archivo['tmp_name'])) {
-            return [null, 'Formato de imagen no válido. Usa JPG, PNG o WEBP.'];
+            return [null, Idioma::texto('err_imagen_formato')];
         }
 
         $tipoDetectado = (new finfo(FILEINFO_MIME_TYPE))->file($archivo['tmp_name']);
         if ($tipoDetectado !== $tiposPermitidos[$extension]) {
-            return [null, 'El contenido del archivo no coincide con una imagen JPG, PNG o WEBP válida.'];
+            return [null, Idioma::texto('err_imagen_contenido')];
         }
 
         $uploadDir = Demo::carpetaImagenes('productos');
         if (!is_dir($uploadDir) && !mkdir($uploadDir, 0775, true) && !is_dir($uploadDir)) {
-            return [null, 'No se pudo crear la carpeta de imágenes del inventario.'];
+            return [null, Idioma::texto('err_inv_directorio')];
         }
         if (!is_writable($uploadDir)) {
-            return [null, 'El servidor no tiene permiso para escribir en la carpeta de imágenes del inventario.'];
+            return [null, Idioma::texto('err_inv_permiso')];
         }
 
         $nombre = 'prod_' . bin2hex(random_bytes(12)) . '.' . $extension;
         if (!move_uploaded_file($archivo['tmp_name'], $uploadDir . $nombre)) {
-            return [null, 'El servidor recibió la imagen, pero no pudo guardarla en la carpeta del inventario.'];
+            return [null, Idioma::texto('err_inv_guardar_imagen')];
         }
 
         return [$nombre, null];

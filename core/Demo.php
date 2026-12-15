@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../src/Models/RegistroDemo.php';
+require_once __DIR__ . '/Idioma.php';
 
 class Demo
 {
@@ -70,6 +71,7 @@ class Demo
 
     public static function iniciar($visitante = null)
     {
+        $idioma = Idioma::actual();
         if (!self::habilitada()) {
             throw new RuntimeException('El acceso demo está deshabilitado.');
         }
@@ -124,7 +126,7 @@ class Demo
         $_SESSION = [
             'demo' => ['token' => $token, 'expira' => (int) file_get_contents($dir . '/expira'), 'registro_id' => $registroId],
             'user_id' => 1, 'username' => 'demo', 'nombre' => 'USUARIO DEMO',
-            'perfil_id' => 1, 'permisos' => []
+            'perfil_id' => 1, 'permisos' => [], 'idioma' => $idioma
         ];
         $permisos = $servidor->query('SELECT * FROM perfiles WHERE id_perfil = 1')->fetch();
         foreach ($permisos as $columna => $valor) {

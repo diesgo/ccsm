@@ -95,6 +95,8 @@ No hay cuentas ni datos de negocio de ejemplo. Los países, géneros, impuestos,
 destinos, perfiles base y ajustes son catálogos del sistema.
 
 No importes migraciones adicionales: el esquema ya las incorpora.
+La interfaz empieza en español. Puedes añadir otros idiomas después siguiendo
+la sección de paquetes de idioma de [Mantenimiento](MANTENIMIENTO.md).
 
 ## 5. Finalizar y verificar
 

@@ -4,14 +4,15 @@
 $socios = $socios ?? [];
 $busqueda = $busqueda ?? '';
 ?>
+<div lang="<?php echo Idioma::actual(); ?>">
 <div class="d-flex justify-content-between align-items-center mb-4">
     <div>
-        <h2 class="fw-bold text-dark mb-1"><i class="fas fa-users text-success me-2"></i>Control de Socios</h2>
-        <p class="text-muted mb-0">Listado general de miembros registrados en el club</p>
+        <h2 class="fw-bold text-dark mb-1"><i class="fas fa-users text-success me-2"></i><?php echo Idioma::escapar('soc_titulo'); ?></h2>
+        <p class="text-muted mb-0"><?php echo Idioma::escapar('soc_descripcion'); ?></p>
     </div>
     <?php if (intval($_SESSION['perfil_id'] ?? 0) === 1 || intval($_SESSION['permisos']['crear_socios'] ?? 0) === 1): ?>
     <a href="<?php echo URL_ROOT; ?>/socios/nuevo" class="btn btn-success fw-bold shadow-sm">
-        <i class="fas fa-user-plus me-1"></i> Nuevo Socio
+        <i class="fas fa-user-plus me-1"></i> <?php echo Idioma::escapar('soc_nuevo'); ?>
     </a>
     <?php endif; ?>
 </div>
@@ -19,32 +20,33 @@ $busqueda = $busqueda ?? '';
 <form method="GET" action="<?php echo URL_ROOT; ?>/socios" class="d-flex align-items-center gap-2 mb-3" role="search">
     <div class="input-group input-group-sm" style="max-width: 420px;">
         <span class="input-group-text bg-white"><i class="fas fa-search text-muted"></i></span>
-        <input type="search" name="q" class="form-control" placeholder="Buscar por nombre, apellidos, DNI o ID..." value="<?php echo htmlspecialchars($busqueda, ENT_QUOTES, 'UTF-8'); ?>" autofocus>
-        <button type="submit" class="btn btn-success fw-bold">Buscar</button>
+        <label for="buscar-socios" class="visually-hidden"><?php echo Idioma::escapar('soc_buscar'); ?></label>
+        <input type="search" id="buscar-socios" name="q" class="form-control" placeholder="<?php echo Idioma::escapar('soc_buscar_ejemplo'); ?>" value="<?php echo htmlspecialchars($busqueda, ENT_QUOTES, 'UTF-8'); ?>" autofocus>
+        <button type="submit" class="btn btn-success fw-bold"><?php echo Idioma::escapar('buscar'); ?></button>
     </div>
     <?php if ($busqueda !== ''): ?>
-        <a href="<?php echo URL_ROOT; ?>/socios" class="btn btn-sm btn-light border">Quitar filtro</a>
+        <a href="<?php echo URL_ROOT; ?>/socios" class="btn btn-sm btn-light border"><?php echo Idioma::escapar('inv_quitar_filtro'); ?></a>
     <?php endif; ?>
-    <span class="small text-muted ms-2"><?php echo count($socios); ?> socio(s)</span>
+    <span class="small text-muted ms-2"><?php echo count($socios); ?> <?php echo Idioma::escapar('soc_cantidad'); ?></span>
 </form>
 
 <div class="card shadow-sm border-0 rounded-3 overflow-hidden">
     <div class="card-body p-0 bg-white">
-        <div class="table-responsive">
+        <div class="table-responsive" tabindex="0" role="region" aria-label="<?php echo Idioma::escapar('soc_lista'); ?>">
             <table class="table table-hover align-middle mb-0" style="min-width: 1000px; table-layout: fixed;">
                 <thead class="table-light border-bottom text-secondary small text-uppercase fw-bold" style="font-size: 11px; letter-spacing: 0.5px;">
                     <tr>
                         <!-- 🌟 DISTRIBUCIÓN HORIZONTAL RIGUROSA SIN MONTAR TEXTOS -->
                         <th class="px-4 py-3" style="width: 75px;">ID</th>
-                        <th class="py-3" style="width: 240px;">Socio / Miembro</th>
-                        <th class="py-3" style="width: 140px;">Identificación (DNI)</th>
-                        <th class="py-3" style="width: 150px;">Nacionalidad</th>
+                        <th class="py-3" style="width: 240px;"><?php echo Idioma::escapar('soc_miembro'); ?></th>
+                        <th class="py-3" style="width: 140px;"><?php echo Idioma::escapar('soc_identificacion'); ?></th>
+                        <th class="py-3" style="width: 150px;"><?php echo Idioma::escapar('soc_nacionalidad'); ?></th>
                         <!-- Nueva columna contable integrada -->
-                        <th class="py-3" style="width: 170px;">Cuota / Régimen</th>
-                        <th class="py-3 text-center" style="width: 120px;">Consumo mensual</th>
-                        <th class="py-3 text-end" style="width: 120px;">Saldo disponible</th>
-                        <th class="py-3 text-center" style="width: 90px;">Estado</th>
-                        <th class="px-4 py-3 text-center" style="width: 130px;">Acciones</th>
+                        <th class="py-3" style="width: 170px;"><?php echo Idioma::escapar('soc_cuota_regimen'); ?></th>
+                        <th class="py-3 text-center" style="width: 120px;"><?php echo Idioma::escapar('soc_consumo_mensual'); ?></th>
+                        <th class="py-3 text-end" style="width: 120px;"><?php echo Idioma::escapar('soc_saldo_disponible'); ?></th>
+                        <th class="py-3 text-center" style="width: 90px;"><?php echo Idioma::escapar('inv_estado'); ?></th>
+                        <th class="px-4 py-3 text-center" style="width: 130px;"><?php echo Idioma::escapar('inv_acciones'); ?></th>
                     </tr>
                 </thead>
                 <tbody class="border-top-0">
@@ -52,7 +54,7 @@ $busqueda = $busqueda ?? '';
                         <tr>
                             <td colspan="9" class="text-center py-5 text-muted">
                                 <i class="fas fa-folder-open display-6 mb-3 d-block text-secondary opacity-50"></i>
-                                <?php echo $busqueda !== '' ? 'Ningún socio coincide con la búsqueda.' : 'No se encontraron socios registrados en el sistema.'; ?>
+                                <?php echo Idioma::escapar($busqueda !== '' ? 'soc_sin_resultados' : 'soc_vacio'); ?>
                             </td>
                         </tr>
                     <?php else: ?>
@@ -81,7 +83,7 @@ $busqueda = $busqueda ?? '';
                                                 <?php echo htmlspecialchars(($socio['nombre'] ?? '') . ' ' . ($socio['apellidos'] ?? ''), ENT_QUOTES, 'UTF-8'); ?>
                                             </span>
                                             <small class="text-muted font-monospace text-xs">
-                                                <?php echo $socio['signo'] ?? '•'; ?> <?php echo htmlspecialchars($socio['genero'] ?? 'No especificado', ENT_QUOTES, 'UTF-8'); ?>
+                                                <?php echo $socio['signo'] ?? '•'; ?> <?php echo isset($socio['genero']) ? htmlspecialchars($socio['genero'], ENT_QUOTES, 'UTF-8') : Idioma::escapar('soc_sin_especificar'); ?>
                                             </small>
                                         </div>
                                     </div>
@@ -92,7 +94,7 @@ $busqueda = $busqueda ?? '';
                                 <td>
                                     <div class="text-truncate">
                                         <span class="me-1"><?php echo $socio['bandera'] ?? '🏳️'; ?></span>
-                                        <span class="small text-muted text-truncate"><?php echo htmlspecialchars($socio['pais'] ?? 'Desconocido', ENT_QUOTES, 'UTF-8'); ?></span>
+                                        <span class="small text-muted text-truncate"><?php echo isset($socio['pais']) ? htmlspecialchars($socio['pais'], ENT_QUOTES, 'UTF-8') : Idioma::escapar('soc_desconocido'); ?></span>
                                     </div>
                                 </td>
                                 
@@ -100,12 +102,12 @@ $busqueda = $busqueda ?? '';
                                 <td>
                                     <?php if ($esExento): ?>
                                         <span class="badge bg-warning-subtle text-warning border border-warning-subtle rounded px-2 py-1 fw-bold mb-0.5 d-inline-block" style="font-size: 10px;">
-                                            👑 EXENTO DE PAGO
+                                            👑 <?php echo Idioma::escapar('soc_exento'); ?>
                                         </span>
                                     <?php else: ?>
                                         <div class="text-truncate">
                                             <span class="fw-semibold text-secondary small d-block text-truncate">
-                                                <?php echo htmlspecialchars($socio['nombre_cuota'] ?? 'Mensual Estándar', ENT_QUOTES, 'UTF-8'); ?>
+                                                <?php echo isset($socio['nombre_cuota']) ? htmlspecialchars($socio['nombre_cuota'], ENT_QUOTES, 'UTF-8') : Idioma::escapar('soc_mensual'); ?>
                                             </span>
                                             <small class="text-success fw-bold font-monospace" style="font-size: 11px;">
                                                 <?php echo number_format($socio['cuota_importe'] ?? 10.00, 2, ',', '.'); ?> €
@@ -122,9 +124,9 @@ $busqueda = $busqueda ?? '';
                                 </td>
                                 <td class="text-center">
                                     <?php if (intval($socio['activo'] ?? 0) === 1): ?>
-                                        <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2.5 py-1 small">Activo</span>
+                                        <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2.5 py-1 small"><?php echo Idioma::escapar('soc_activo'); ?></span>
                                     <?php else: ?>
-                                        <span class="badge bg-danger-subtle text-danger border border-danger-subtle rounded-pill px-2.5 py-1 small">De Baja</span>
+                                        <span class="badge bg-danger-subtle text-danger border border-danger-subtle rounded-pill px-2.5 py-1 small"><?php echo Idioma::escapar('soc_baja'); ?></span>
                                     <?php endif; ?>
                                 </td>
                                 
@@ -132,8 +134,8 @@ $busqueda = $busqueda ?? '';
                                 <td class="px-3 text-center text-nowrap">
                                     <a href="<?php echo URL_ROOT; ?>/socios/editar?id=<?php echo $socio['id_socio']; ?>"
                                        class="btn btn-sm btn-outline-primary d-inline-flex text-nowrap align-items-center justify-content-center gap-1 fw-bold shadow-sm py-1 px-2"
-                                       title="Ver expediente e historial contable">
-                                        <i class="fas fa-id-card"></i> Gestionar
+                                       title="<?php echo Idioma::escapar('soc_ver_expediente'); ?>">
+                                        <i class="fas fa-id-card"></i> <?php echo Idioma::escapar('soc_gestionar'); ?>
                                     </a>
                                 </td>
                             </tr>
@@ -141,6 +143,7 @@ $busqueda = $busqueda ?? '';
                     <?php endif; ?>
                 </tbody>
             </table>
+        </div>
         </div>
     </div>
 </div>

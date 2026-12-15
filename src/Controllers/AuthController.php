@@ -26,6 +26,22 @@ class AuthController extends Controller
         unset($_SESSION['demo_error']);
     }
 
+    public function showDemo()
+    {
+        if (!Demo::habilitada()) {
+            http_response_code(404);
+            echo 'La demo no está disponible.';
+            return;
+        }
+        if (isset($_SESSION['user_id'])) {
+            $this->showLogin();
+            return;
+        }
+        $this->render('auth/demo', [
+            'titulo' => Idioma::texto('demo_titulo') . ' - GreenPower'
+        ]);
+    }
+
     /**
     * Procesa el formulario de login cargando dinámicamente el perfil y los permisos RBAC reales
     */
@@ -92,11 +108,13 @@ class AuthController extends Controller
                 $_SESSION['nombre']    = $user['nombre'];
                 $_SESSION['perfil_id'] = $perfilId;
                 $_SESSION['permisos'] = $permisos;
+                $_SESSION['idioma'] = isset(Idioma::opciones()[$user['idioma'] ?? '']) ? $user['idioma'] : 'es';
                 $this->redirectForPermissions($permisos);
             } else {
                 $this->render('auth/login', [
                     'titulo' => 'Iniciar Sesión - GreenPower',
-                    'error'  => 'Usuario o contraseña incorrectos.'
+                    'error'  => Idioma::texto('error_credenciales'),
+                    'errorTraducido' => true
                 ]);
             }
         }
@@ -178,10 +196,12 @@ class AuthController extends Controller
             $visitante = RegistroDemo::validarVisitante($_POST);
         } catch (InvalidArgumentException $e) {
             http_response_code(400);
-            $this->render('auth/login', [
-                'titulo' => 'Iniciar Sesión - GreenPower', 'error' => $e->getMessage(),
+            $this->render('auth/demo', [
+                'titulo' => Idioma::texto('demo_titulo') . ' - GreenPower', 'error' => $e->getMessage(),
                 'demoNombre' => is_string($_POST['demo_nombre'] ?? null) ? $_POST['demo_nombre'] : '',
-                'demoEmail' => is_string($_POST['demo_email'] ?? null) ? $_POST['demo_email'] : ''
+                'demoEmail' => is_string($_POST['demo_email'] ?? null) ? $_POST['demo_email'] : '',
+                'demoAviso' => ($_POST['demo_aviso'] ?? '') === '1',
+                'camposInvalidos' => $e instanceof ValidacionVisitanteException ? $e->campos : []
             ]);
             return;
         }
@@ -193,9 +213,12 @@ class AuthController extends Controller
         } catch (PDOException | RuntimeException $e) {
             error_log('Error al iniciar demo: ' . $e->getMessage());
             http_response_code(503);
-            $this->render('auth/login', [
-                'titulo' => 'Iniciar Sesión - GreenPower',
-                'error' => 'No se pudo preparar la demo aislada. Revisa los permisos de creación de bases de datos y el registro del servidor.'
+            $this->render('auth/demo', [
+                'titulo' => Idioma::texto('demo_titulo') . ' - GreenPower',
+                'error' => 'No se pudo preparar la demo aislada. Revisa los permisos de creación de bases de datos y el registro del servidor.',
+                'demoNombre' => $visitante['nombre'],
+                'demoEmail' => $visitante['email'],
+                'demoAviso' => true
             ]);
         }
     }

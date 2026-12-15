@@ -10,6 +10,14 @@ let saldoSocioActivo = 0;
 let inputBuscarSocio, cajaSugerencias, inputOcultoSocio, btnLimpiarSocio;
 let txtTotalCarrito, btnCobrar, contenedorCarrito, inputBuscarProducto;
 let btnGuardarRecarga, inputMontoRecarga;
+const textosTpv = window.TPV_TEXTOS;
+const idiomaTpv = document.documentElement.lang;
+
+function escaparHTML(valor) {
+    return String(valor).replace(/[&<>"']/g, caracter => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    })[caracter]);
+}
 
 document.addEventListener('DOMContentLoaded', function() {
     // Inicialización de selectores nativos
@@ -42,6 +50,7 @@ function inicializarBuscadorSocio() {
         const cadena = this.value.toLowerCase().trim();
         if (cadena === '') {
             cajaSugerencias.classList.add('d-none');
+            document.getElementById('estado-busqueda-socio').textContent = '';
             return;
         }
 
@@ -49,8 +58,11 @@ function inicializarBuscadorSocio() {
         if (typeof bancoDatosSocios === 'undefined') return;
 
         const coincidencias = bancoDatosSocios.filter(s => s.search.includes(cadena));
+        document.getElementById('estado-busqueda-socio').textContent = coincidencias.length === 0
+            ? textosTpv.tpv_sin_coincidencias
+            : coincidencias.length + ' ' + textosTpv.tpv_resultados;
         if (coincidencias.length === 0) {
-            cajaSugerencias.innerHTML = `<div class="list-group-item text-muted small p-2 bg-white border"><i class="bi bi-person-x-fill me-2"></i>Ningún socio coincide</div>`;
+            cajaSugerencias.innerHTML = `<div class="list-group-item text-muted small p-2 bg-white border"><i class="bi bi-person-x-fill me-2"></i>${escaparHTML(textosTpv.tpv_sin_coincidencias)}</div>`;
             cajaSugerencias.classList.remove('d-none');
             return;
         }
@@ -68,6 +80,8 @@ function inicializarBuscadorSocio() {
                 inputOcultoSocio.value = this.getAttribute('data-id');
                 inputBuscarSocio.readOnly = true;
                 cajaSugerencias.classList.add('d-none');
+                document.getElementById('estado-busqueda-socio').textContent = '';
+                btnLimpiarSocio.focus();
                 cargarFichaSocioAsincrona(this.getAttribute('data-id'));
             });
         });
@@ -78,6 +92,7 @@ function inicializarBuscadorSocio() {
             inputBuscarSocio.value = '';
             inputOcultoSocio.value = '';
             inputBuscarSocio.readOnly = false;
+            document.getElementById('estado-ficha-socio').textContent = '';
 
             const primeraTab = new bootstrap.Tab(document.getElementById('tab-operacion-link'));
             if (primeraTab) primeraTab.show();
@@ -103,18 +118,19 @@ function cargarFichaSocioAsincrona(idSocio) {
                 saldoSocioActivo = parseFloat(s.saldo || 0);
 
                 document.getElementById('socio-nombre').textContent = s.nombre + ' ' + (s.apellidos || '');
-                document.getElementById('socio-dni').textContent = s.card_id || 'No aportado';
-                document.getElementById('socio-consumo').textContent = parseFloat(s.consumo || 0).toLocaleString('es-ES', { minimumFractionDigits: 2 }) + ' g';
+                document.getElementById('socio-dni').textContent = s.card_id || textosTpv.tpv_no_aportado;
+                document.getElementById('socio-consumo').textContent = parseFloat(s.consumo || 0).toLocaleString(idiomaTpv, { minimumFractionDigits: 2 });
 
                 const txtSaldo = document.getElementById('txt-saldo-socio');
-                txtSaldo.textContent = saldoSocioActivo.toLocaleString('es-ES', { minimumFractionDigits: 2 }) + ' €';
+                txtSaldo.textContent = saldoSocioActivo.toLocaleString(idiomaTpv, { minimumFractionDigits: 2 });
                 txtSaldo.className = saldoSocioActivo > 0 ? 'fw-bold text-success' : 'fw-bold text-danger';
 
                 const avatar = document.getElementById('socio-avatar');
                 if (s.imagen_perfil) {
-                    avatar.innerHTML = '<img class="img-fluid h-100 w-100 img-ampliable" title="Ampliar foto" style="object-fit:cover;">';
+                    avatar.innerHTML = '<button type="button" class="btn btn-link p-0 h-100 w-100 btn-ampliar-imagen"><img class="img-fluid h-100 w-100" style="object-fit:cover;"></button>';
                     avatar.querySelector('img').src = s.imagen_perfil_url;
                     avatar.querySelector('img').alt = s.nombre;
+                    avatar.querySelector('button').setAttribute('aria-label', textosTpv.tpv_ampliar_foto + ': ' + s.nombre);
                 } else {
                     avatar.innerHTML = s.nombre.substring(0, 1).toUpperCase();
                 }
@@ -130,7 +146,7 @@ function cargarFichaSocioAsincrona(idSocio) {
                     let edad = hoy.getFullYear() - anio;
                     const aunNoCumplido = (hoy.getMonth() + 1) < mes || ((hoy.getMonth() + 1) === mes && hoy.getDate() < dia);
                     if (aunNoCumplido) edad--;
-                    spanNac.textContent = String(dia).padStart(2, '0') + '/' + String(mes).padStart(2, '0') + '/' + anio + ' (' + edad + ' años)';
+                    spanNac.textContent = String(dia).padStart(2, '0') + '/' + String(mes).padStart(2, '0') + '/' + anio + ' (' + edad + ' ' + textosTpv.tpv_anos + ')';
                     // Quien nació un 29 de febrero celebra el 28 en los años no bisiestos
                     const bisiesto = (hoy.getFullYear() % 4 === 0 && hoy.getFullYear() % 100 !== 0) || hoy.getFullYear() % 400 === 0;
                     const diaCumple = (mes === 2 && dia === 29 && !bisiesto) ? 28 : dia;
@@ -139,15 +155,14 @@ function cargarFichaSocioAsincrona(idSocio) {
                         spanNac.parentElement.classList.add('bg-warning-subtle', 'border', 'border-warning', 'rounded', 'px-2', 'py-1');
                     }
                 } else {
-                    spanNac.textContent = 'No aportada';
+                    spanNac.textContent = textosTpv.tpv_no_aportada;
                 }
 
                 const contDocs = document.getElementById('socio-documentos');
                 let hayDocs = false;
                 [['socio-id-front', s.idFront_url], ['socio-id-back', s.idBack_url]].forEach(([idImg, archivo]) => {
                     const img = document.getElementById(idImg);
-                    img.classList.toggle('d-none', !archivo);
-                    img.parentElement.classList.toggle('d-none', !archivo);
+                    img.closest('.documento-socio').classList.toggle('d-none', !archivo);
                     if (archivo) {
                         img.src = archivo;
                         hayDocs = true;
@@ -159,17 +174,17 @@ function cargarFichaSocioAsincrona(idSocio) {
                 if (!divExtracto) {
                     // El historial no forma parte de la pantalla para cuentas sin ese permiso.
                 } else if (!h || h.length === 0) {
-                    divExtracto.innerHTML = `<div class="text-muted py-3 text-center" style="font-size:11px;"><i class="bi bi-info-circle me-1"></i>Este miembro no registra ninguna extracción en su historial de cuenta.</div>`;
+                    divExtracto.innerHTML = `<div class="text-muted py-3 text-center" style="font-size:11px;"><i class="bi bi-info-circle me-1"></i>${escaparHTML(textosTpv.tpv_historial_vacio)}</div>`;
                 } else {
-                    const encabezadoAccion = window.PUEDE_ANULAR_VENTAS ? '<th>Acción</th>' : '';
+                    const encabezadoAccion = window.PUEDE_ANULAR_VENTAS ? `<th>${escaparHTML(textosTpv.tpv_accion)}</th>` : '';
                     let rowsHTML = `<div style="max-height: 250px; overflow-y: auto;">
                                     <table class="table table-sm table-hover mb-0 bg-transparent text-center align-middle" style="font-size:11px;">
                                       <thead class="text-muted border-bottom sticky-top bg-light" style="top:0; z-index:10;">
                                         <tr>
-                                            <th class="text-start py-2">Fecha / Hora</th>
-                                            <th class="text-start py-2">Producto</th>
-                                            <th>Cant.</th>
-                                            <th class="text-end">Costo</th>
+                                            <th class="text-start py-2">${escaparHTML(textosTpv.tpv_fecha)}</th>
+                                            <th class="text-start py-2">${escaparHTML(textosTpv.inv_producto)}</th>
+                                            <th>${escaparHTML(textosTpv.tpv_cantidad)}</th>
+                                            <th class="text-end">${escaparHTML(textosTpv.tpv_costo)}</th>
                                             ${encabezadoAccion}
                                         </tr>
                                       </thead>
@@ -177,20 +192,20 @@ function cargarFichaSocioAsincrona(idSocio) {
                     h.forEach(v => {
                         const fechaCompleta = v.date_add_venta.substring(8, 10) + '/' + v.date_add_venta.substring(5, 7) + '/' + v.date_add_venta.substring(0, 4);
                         const horaCompleta = v.date_add_venta.substring(11, 19);
-                        const sufijoMedida = (parseInt(v.servicio_id) === 1) ? 'g' : 'ud';
+                        const sufijoMedida = (parseInt(v.servicio_id) === 1) ? 'g' : escaparHTML(textosTpv.unidad_abreviada);
 
                         const accionAnular = window.PUEDE_ANULAR_VENTAS
                             ? `<td>
                                 <a href="${window.ENV_URL_ROOT}/dispensario/anular?id=${v.id_venta}"
-                                   class="btn btn-link text-danger p-0 m-0 border-0"
-                                   onclick="return confirm('¿Seguro que deseas anular definitivamente esta línea histórica?');">
+                                   class="btn btn-link text-danger p-0 m-0 border-0" aria-label="${escaparHTML(textosTpv.tpv_anular_venta)}"
+                                   onclick="return confirm(window.TPV_TEXTOS.tpv_confirmar_historial);">
                                     <i class="bi bi-trash-fill" style="font-size:12px;"></i>
                                 </a>
                             </td>`
                             : '';
                         rowsHTML += `<tr>
                             <td class="font-monospace text-muted text-start" style="white-space:nowrap;">${fechaCompleta} <span class="text-xs text-secondary opacity-75">${horaCompleta}</span></td>
-                            <td class="fw-bold text-dark text-start text-truncate" style="max-width: 120px;">${v.producto}</td>
+                            <td class="fw-bold text-dark text-start text-truncate" style="max-width: 120px;"><bdi dir="auto">${escaparHTML(v.producto)}</bdi></td>
                             <td class="font-monospace fw-bold text-secondary">${parseFloat(v.cantidad).toFixed(2)} <small class="text-muted fw-normal">${sufijoMedida}</small></td>
                             <td class="text-end font-monospace fw-bold text-danger">-${parseFloat(v.importe_total || v.total || 0).toFixed(2)} €</td>
                             ${accionAnular}
@@ -202,6 +217,7 @@ function cargarFichaSocioAsincrona(idSocio) {
 
                 const elementoFicha = document.getElementById('ficha-socio');
                 if (elementoFicha) elementoFicha.classList.remove('d-none');
+                document.getElementById('estado-ficha-socio').textContent = textosTpv.tpv_ficha_cargada + ': ' + s.nombre + ' ' + (s.apellidos || '');
 
                 evaluarEstadoBoton();
             }
@@ -262,7 +278,7 @@ function inicializarAgregarArticulos() {
                     existente.cantidad += 1;
                     existente.total = existente.cantidad * existente.precio;
                 } else {
-                    alert('Existencias insuficientes en el mostrador.');
+                    alert(textosTpv.tpv_sin_stock);
                 }
             } else {
                 carrito.push({
@@ -284,7 +300,7 @@ function renderCarrito() {
     if (!contenedorCarrito) return;
 
     if (carrito.length === 0) {
-        contenedorCarrito.innerHTML = `<p class="text-muted text-center py-4 my-0 small"><i class="bi bi-receipt d-block display-6 mb-2 text-secondary"></i>La cesta está vacía.</p>`;
+        contenedorCarrito.innerHTML = `<p class="text-muted text-center py-4 my-0 small"><i class="bi bi-receipt d-block display-6 mb-2 text-secondary"></i>${escaparHTML(textosTpv.tpv_cesta_vacia)}</p>`;
         txtTotalCarrito.textContent = '0,00 €';
         evaluarEstadoBoton();
         return;
@@ -301,12 +317,12 @@ function renderCarrito() {
             inputsBloqueHTML = `
             <div class="input-group input-group-sm shadow-sm">
                 <input type="number" class="form-control text-center input-cantidad-dual font-monospace fw-bold text-dark" 
-                       id="input-gr-${index}" data-index="${index}" data-tipo="gramos"
+                       id="input-gr-${index}" data-index="${index}" data-tipo="gramos" aria-label="${escaparHTML(textosTpv.tpv_cantidad_gramos)}: ${escaparHTML(item.nombre)}"
                        value="${item.cantidad.toFixed(2)}" step="0.01" min="0.01" max="${item.stock}" placeholder="gr">
                 <span class="input-group-text bg-light fw-bold text-secondary" style="font-size:11px;">gr</span>
                 
                 <input type="number" class="form-control text-center input-cantidad-dual font-monospace fw-bold text-success" 
-                       id="input-eur-${index}" data-index="${index}" data-tipo="euros"
+                       id="input-eur-${index}" data-index="${index}" data-tipo="euros" aria-label="${escaparHTML(textosTpv.tpv_importe_euros)}: ${escaparHTML(item.nombre)}"
                        value="${item.total.toFixed(2)}" step="0.50" min="0.05" placeholder="€">
                 <span class="input-group-text bg-light fw-bold text-success" style="font-size:11px;">€</span>
             </div>`;
@@ -314,29 +330,29 @@ function renderCarrito() {
             inputsBloqueHTML = `
             <div class="input-group input-group-sm shadow-sm">
                 <input type="number" class="form-control text-center input-cantidad-fila font-monospace fw-bold text-dark" 
-                       value="${Math.floor(item.cantidad)}" data-index="${index}" step="1" min="1" max="${Math.floor(item.stock)}">
-                <span class="input-group-text bg-light small fw-semibold" style="font-size:11px;">ud</span>
+                       value="${Math.floor(item.cantidad)}" data-index="${index}" step="1" min="1" max="${Math.floor(item.stock)}" aria-label="${escaparHTML(textosTpv.tpv_cantidad)}: ${escaparHTML(item.nombre)}">
+                <span class="input-group-text bg-light small fw-semibold" style="font-size:11px;">${escaparHTML(textosTpv.unidad_abreviada)}</span>
             </div>`;
         }
 
         let infoTarifaTexto = (item.servicioId === 1) ?
-            `<i class="bi bi-info-circle me-1"></i>Tarifa: <strong class="text-dark">${item.precio.toFixed(2)} € / g</strong> (Stock: ${item.stock.toFixed(1)}g)` :
-            `<i class="bi bi-info-circle me-1"></i>Precio: <strong class="text-dark">${item.precio.toFixed(2)} € / ud</strong> (Stock: ${Math.floor(item.stock)}ud)`;
+            `<i class="bi bi-info-circle me-1"></i>${escaparHTML(textosTpv.tpv_tarifa)}: <strong class="text-dark">${item.precio.toFixed(2)} € / g</strong> (${escaparHTML(textosTpv.inv_stock)}: ${item.stock.toFixed(1)}g)` :
+            `<i class="bi bi-info-circle me-1"></i>${escaparHTML(textosTpv.tpv_precio)}: <strong class="text-dark">${item.precio.toFixed(2)} € / ${escaparHTML(textosTpv.unidad_abreviada)}</strong> (${escaparHTML(textosTpv.inv_stock)}: ${Math.floor(item.stock)} ${escaparHTML(textosTpv.unidad_abreviada)})`;
 
         htmlRows += `
         <div class="p-3 bg-white mb-2 border rounded rounded-3 shadow-sm position-relative">
-            <button type="button" class="btn position-absolute top-0 end-0 p-1.5 text-muted btn-borrar-fila" data-index="${index}"><i class="bi bi-x-lg" style="font-size:10px;"></i></button>
-            <div class="fw-bold text-dark text-truncate small mb-2"><i class="bi bi-bag-check text-secondary me-1"></i>${item.nombre}</div>
+            <button type="button" class="btn position-absolute top-0 end-0 p-1.5 text-muted btn-borrar-fila" data-index="${index}" aria-label="${escaparHTML(textosTpv.tpv_quitar)}: ${escaparHTML(item.nombre)}"><i class="bi bi-x-lg" style="font-size:10px;"></i></button>
+            <div class="fw-bold text-dark text-truncate small mb-2"><i class="bi bi-bag-check text-secondary me-1"></i><bdi dir="auto">${escaparHTML(item.nombre)}</bdi></div>
             <div class="mb-2">${inputsBloqueHTML}</div>
             <div class="text-muted d-flex justify-content-between align-items-center pt-1" style="font-size:10px;">
                 <span>${infoTarifaTexto}</span>
-                <span class="font-monospace fw-bold text-dark bg-light px-2 py-0.5 rounded" style="font-size:11px;">Subtotal: ${item.total.toLocaleString('es-ES', {minimumFractionDigits:2, maximumFractionDigits:2})} €</span>
+                <span class="font-monospace fw-bold text-dark bg-light px-2 py-0.5 rounded" style="font-size:11px;">${escaparHTML(textosTpv.tpv_subtotal)}: ${item.total.toLocaleString(idiomaTpv, {minimumFractionDigits:2, maximumFractionDigits:2})} €</span>
             </div>
         </div>`;
     });
 
     contenedorCarrito.innerHTML = htmlRows;
-    txtTotalCarrito.textContent = totalGeneral.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
+    txtTotalCarrito.textContent = totalGeneral.toLocaleString(idiomaTpv, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
 
     vincularEscuchadoresInternosCesta();
     evaluarEstadoBoton();
@@ -345,8 +361,12 @@ function renderCarrito() {
 function vincularEscuchadoresInternosCesta() {
     // 1. Botón eliminar línea
     document.querySelectorAll('.btn-borrar-fila').forEach(b => b.addEventListener('click', function() {
-        carrito.splice(parseInt(this.getAttribute('data-index')), 1);
+        const indice = parseInt(this.getAttribute('data-index'));
+        carrito.splice(indice, 1);
         renderCarrito();
+        const botones = contenedorCarrito.querySelectorAll('.btn-borrar-fila');
+        const destino = botones[Math.min(indice, botones.length - 1)] || inputBuscarProducto;
+        if (destino) destino.focus();
     }));
 
     // 2. Conversión bidireccional en caliente (Granel)
@@ -363,7 +383,7 @@ function vincularEscuchadoresInternosCesta() {
             if (tipoEntrada === 'gramos') {
                 let gramos = valorIngresado;
                 if (gramos > carrito[idx].stock) {
-                    alert('Límite de existencias: ' + carrito[idx].stock + ' g');
+                    alert(textosTpv.tpv_limite_stock + ': ' + carrito[idx].stock + ' g');
                     gramos = carrito[idx].stock;
                     this.value = gramos.toFixed(2);
                 }
@@ -376,7 +396,7 @@ function vincularEscuchadoresInternosCesta() {
                 let euros = valorIngresado;
                 let gramosCalculados = euros / precioGramo;
                 if (gramosCalculados > carrito[idx].stock) {
-                    alert('El importe supera el stock físico de mostrador.');
+                    alert(textosTpv.tpv_supera_stock);
                     gramosCalculados = carrito[idx].stock;
                     euros = gramosCalculados * precioGramo;
                     this.value = euros.toFixed(2);
@@ -390,7 +410,7 @@ function vincularEscuchadoresInternosCesta() {
 
             const subtotalBadge = this.closest('.p-3').querySelector('.font-monospace');
             if (subtotalBadge) {
-                subtotalBadge.textContent = 'Subtotal: ' + carrito[idx].total.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
+                subtotalBadge.textContent = textosTpv.tpv_subtotal + ': ' + carrito[idx].total.toLocaleString(idiomaTpv, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
             }
         });
     });
@@ -405,7 +425,7 @@ function vincularEscuchadoresInternosCesta() {
             this.value = cant;
 
             if (cant > carrito[idx].stock) {
-                alert('Límite de unidades: ' + Math.floor(carrito[idx].stock));
+                alert(textosTpv.tpv_limite_unidades + ': ' + Math.floor(carrito[idx].stock));
                 cant = Math.floor(carrito[idx].stock);
                 this.value = cant;
             }
@@ -417,7 +437,7 @@ function vincularEscuchadoresInternosCesta() {
 
             const subtotalBadge = this.closest('.p-3').querySelector('.font-monospace');
             if (subtotalBadge) {
-                subtotalBadge.textContent = 'Subtotal: ' + carrito[idx].total.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
+                subtotalBadge.textContent = textosTpv.tpv_subtotal + ': ' + carrito[idx].total.toLocaleString(idiomaTpv, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
             }
         });
     });
@@ -426,7 +446,7 @@ function vincularEscuchadoresInternosCesta() {
 function gtWithoutPaint() {
     let gt = 0;
     carrito.forEach(item => { gt += item.total; });
-    txtTotalCarrito.textContent = gt.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
+    txtTotalCarrito.textContent = gt.toLocaleString(idiomaTpv, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
     evaluarEstadoBoton();
 }
 
@@ -469,17 +489,17 @@ function inicializarModuloRecarga() {
             const monto = parseFloat(inputMontoRecarga ? inputMontoRecarga.value : 0);
 
             if (!idSocioReal) {
-                alert('Atención: Debe seleccionar primero un socio operativo en el mostrador.');
+                alert(textosTpv.tpv_seleccion_requerida);
                 return;
             }
 
             if (isNaN(monto) || monto <= 0) {
-                alert('Por favor, introduzca un importe de recarga superior a 0 €.');
+                alert(textosTpv.tpv_importe_invalido);
                 return;
             }
 
             btnGuardarRecarga.disabled = true;
-            btnGuardarRecarga.innerHTML = `<i class="bi bi-arrow-repeat spin-animation me-1"></i> Procesando...`;
+            btnGuardarRecarga.innerHTML = `<i class="bi bi-arrow-repeat spin-animation me-1"></i> ${escaparHTML(textosTpv.tpv_procesando)}`;
 
             const datosFormulario = new FormData();
             datosFormulario.append('id_socio', idSocioReal);
@@ -490,7 +510,7 @@ function inicializarModuloRecarga() {
                 body: datosFormulario
             })
             .then(res => {
-                if (!res.ok) throw new Error('Fallo de red en Apache.');
+                if (!res.ok) throw new Error(textosTpv.tpv_error_red);
                 return res.json();
             })
             .then(data => {
@@ -499,7 +519,7 @@ function inicializarModuloRecarga() {
 
                     const txtSaldoSocio = document.getElementById('txt-saldo-socio');
                     if (txtSaldoSocio) {
-                        txtSaldoSocio.textContent = saldoSocioActivo.toLocaleString('es-ES', { minimumFractionDigits: 2 }) + ' €';
+                        txtSaldoSocio.textContent = saldoSocioActivo.toLocaleString(idiomaTpv, { minimumFractionDigits: 2 });
                         txtSaldoSocio.className = 'fw-bold text-success';
                     }
 
@@ -509,7 +529,7 @@ function inicializarModuloRecarga() {
 
                     evaluarEstadoBoton();
                 } else {
-                    alert('Conflicto: ' + data.message);
+                    alert(textosTpv.tpv_conflicto + ': ' + data.message);
                 }
             })
             .catch(error => {
@@ -518,7 +538,7 @@ function inicializarModuloRecarga() {
             })
             .finally(() => {
                 btnGuardarRecarga.disabled = false;
-                btnGuardarRecarga.innerHTML = `<i class="fas fa-check-circle me-1"></i> Confirmar Recarga`;
+                btnGuardarRecarga.innerHTML = `<i class="fas fa-check-circle me-1"></i> ${escaparHTML(textosTpv.tpv_confirmar_recarga)}`;
                 if (inputMontoRecarga) inputMontoRecarga.value = '100';
             });
         });
@@ -534,12 +554,12 @@ function inicializarBotonCobro() {
     btnCobrar.addEventListener('click', function() {
         const idSocioReal = inputOcultoSocio.value;
         if (carrito.length === 0 || !idSocioReal) {
-            alert('Atención: Debe seleccionar un socio operativo con ficha válida.');
+            alert(textosTpv.tpv_socio_valido);
             return;
         }
 
         btnCobrar.disabled = true;
-        btnCobrar.innerHTML = `<i class="bi bi-arrow-repeat spin-animation me-1"></i> Procesando Transacción...`;
+        btnCobrar.innerHTML = `<i class="bi bi-arrow-repeat spin-animation me-1"></i> ${escaparHTML(textosTpv.tpv_procesando_transaccion)}`;
 
         let promesas = carrito.map(item => {
             const formData = new FormData();
@@ -561,19 +581,19 @@ function inicializarBotonCobro() {
         Promise.all(promesas)
             .then(resultados => {
                 if (resultados.every(r => r.success === true)) {
-                    alert('¡Dispensación multilineal procesada con éxito!');
+                    alert(textosTpv.tpv_exito);
                     window.location.reload();
                 } else {
                     let fallosContables = resultados.filter(r => !r.success).map(r => r.message).join('\n');
-                    alert('Conflictos en el cierre de caja:\n' + fallosContables);
+                    alert(textosTpv.tpv_conflicto_caja + '\n' + fallosContables);
                     window.location.reload();
                 }
             })
             .catch(error => {
                 console.error("Error crítico del mostrador:", error);
-                alert("Fallo crítico en el servidor de base de datos.");
+                alert(textosTpv.tpv_error_servidor);
                 btnCobrar.disabled = false;
-                btnCobrar.innerHTML = `<i class="fas fa-cash-register me-1"></i> Confirmar Retirada`;
+                btnCobrar.innerHTML = `<i class="fas fa-cash-register me-1"></i> ${escaparHTML(textosTpv.tpv_confirmar)}`;
             });
     });
 }
@@ -582,13 +602,20 @@ function inicializarBotonCobro() {
  * CONTROLADOR F: AMPLIAR IMÁGENES (productos y foto del socio, incluidas las cargadas dinámicamente)
  */
 document.addEventListener('click', function (e) {
-    const img = e.target.closest('.img-ampliable');
+    const boton = e.target.closest('.btn-ampliar-imagen');
+    const img = boton ? boton.querySelector('img') : e.target.closest('.img-ampliable');
     const modalEl = document.getElementById('modalImagenProducto');
     if (!img || !modalEl) return;
 
     e.stopPropagation();
     document.getElementById('modalImagenSrc').src = img.currentSrc || img.src;
-    document.getElementById('modalImagenSrc').alt = img.alt;
-    document.getElementById('modalImagenTitulo').textContent = img.alt;
+    const tarjeta = boton ? boton.closest('.item-producto-tpv') : null;
+    const nombre = tarjeta ? tarjeta.querySelector('.card').getAttribute('data-nombre') : img.alt;
+    document.getElementById('modalImagenSrc').alt = nombre;
+    document.getElementById('modalImagenTitulo').textContent = nombre;
+    const origen = boton || document.activeElement;
+    modalEl.addEventListener('hidden.bs.modal', () => {
+        if (origen && origen !== document.body) origen.focus();
+    }, { once: true });
     bootstrap.Modal.getOrCreateInstance(modalEl).show();
 }, true);

@@ -1,5 +1,6 @@
 <?php
 // /core/Controller.php
+require_once __DIR__ . '/Idioma.php';
 
 class Controller {
     public function render($view, $data = []) {

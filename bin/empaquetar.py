@@ -16,6 +16,12 @@ import zlib
 
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
+LANGUAGE_PACKS = {
+    "en": "English",
+    "ca": "Català",
+    "de": "Deutsch",
+    "nl": "Nederlands",
+}
 FILES = (
     ".htaccess", "index.php", "install.php", "schema_produccion.sql",
     "config/database.php", "logs/.htaccess", "public/.htaccess",
@@ -28,7 +34,8 @@ FILES = (
 )
 EXCLUDED = {
     "src/Controllers/ContactoController.php", "src/Controllers/DemoController.php",
-    "src/Models/Contacto.php", "src/Views/auth/demo-salir.php",
+    "src/Controllers/SitioController.php", "src/Models/Contacto.php", "src/Views/auth/demo-salir.php",
+    "src/Views/auth/demo.php",
     "src/Views/informes/demo.php", "src/Views/auth/login.php",
 }
 DIRECTORIES = (
@@ -149,10 +156,11 @@ pre{{white-space:pre-wrap}}h2,h3{{break-after:avoid}}}}</style>
 
 def payload(epoch):
     entries = {name: read_source(name) for name in FILES}
+    optional_catalogs = {f"core/idiomas/{language}.php" for language in LANGUAGE_PACKS}
     for directory in ("core", "src"):
         for path in sorted((ROOT / directory).rglob("*")):
             name = path.relative_to(ROOT).as_posix()
-            if name in EXCLUDED or name.startswith(("src/Views/contacto/", "core/fpdf/makefont/")):
+            if name in EXCLUDED or name in optional_catalogs or name.startswith(("src/Views/contacto/", "src/Views/sitio/", "core/fpdf/makefont/")):
                 continue
             if path.is_file():
                 if path.suffix not in {".php", ".json", ".css"}:
@@ -194,24 +202,23 @@ def payload(epoch):
     return entries
 
 
-def build(output, epoch):
+def write_archive(output, entries, epoch, directories=()):
     output = pathlib.Path(output).resolve()
     if output.suffix.lower() != ".zip":
         raise ValueError("The output must end in .zip")
     if output.is_relative_to(ROOT):
         raise ValueError("Write the distribution outside the source/hosting directory.")
-    entries = payload(epoch)
-    output.parent.mkdir(parents=True, exist_ok=True)
     stamp = datetime.datetime.fromtimestamp(epoch, datetime.timezone.utc)
     if not 1980 <= stamp.year <= 2107:
         raise ValueError("ZIP timestamps require a year between 1980 and 2107")
     timestamp = stamp.timetuple()[:6]
     temporary = None
     try:
+        output.parent.mkdir(parents=True, exist_ok=True)
         with tempfile.NamedTemporaryFile(dir=output.parent, suffix=".zip", delete=False) as file:
             temporary = pathlib.Path(file.name)
         with zipfile.ZipFile(temporary, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=9) as archive:
-            for name in sorted(set(DIRECTORIES) | set(entries)):
+            for name in sorted(set(directories) | set(entries)):
                 info = zipfile.ZipInfo(name, timestamp)
                 info.create_system = 3
                 info.external_attr = (0o40755 if name.endswith("/") else 0o100644) << 16
@@ -228,6 +235,37 @@ def build(output, epoch):
     return output
 
 
+def build(output, epoch):
+    return write_archive(output, payload(epoch), epoch, DIRECTORIES)
+
+
+def build_language_pack(language, output, epoch):
+    if language not in LANGUAGE_PACKS:
+        raise ValueError(f"Unsupported language pack: {language}")
+    catalog = f"core/idiomas/{language}.php"
+    readme = (
+        f"GreenPower CCSM language pack: {LANGUAGE_PACKS[language]}\n\n"
+        "Install:\n"
+        "1. Back up the installed application.\n"
+        "2. Extract this archive on your computer.\n"
+        f"3. Upload {catalog} to the same path in the application using FTP/SFTP.\n"
+        "4. Reload the application; the language will appear in the selector.\n\n"
+        "Do not overwrite other application files. The language catalog is served\n"
+        "from the protected core directory and must keep this exact path.\n"
+    ).encode()
+    entries = {
+        catalog: read_source(catalog),
+        "README.txt": readme,
+    }
+    entries["MANIFEST.sha256"] = "".join(
+        f"{hashlib.sha256(data).hexdigest()}  {name}\n"
+        for name, data in sorted(entries.items())
+    ).encode()
+    return write_archive(
+        output, entries, epoch, ("core/", "core/idiomas/")
+    )
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", required=True, type=pathlib.Path)
@@ -236,3 +274,6 @@ if __name__ == "__main__":
     )), help="Fixed build timestamp for reproducible ZIPs")
     args = parser.parse_args()
     print(build(args.output, args.epoch))
+    for language in LANGUAGE_PACKS:
+        output = args.output.with_name(f"{args.output.stem}-{language}.zip")
+        print(build_language_pack(language, output, args.epoch))

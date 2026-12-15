@@ -50,6 +50,54 @@ bloquea carpetas privadas y permite abrir el instalador. Debe estar activo
 como página de inicio; para que funcionen las rutas internas y los recursos, sí
 se necesita `.htaccess`.
 
+### Publicar los paquetes de idioma de la web oficial
+
+La web pública separa la portada (`/inicio`), el acceso (`/login`), la demo
+(`/demo`) y la página de idiomas (`/descargar`). Esta última ofrece únicamente paquetes
+independientes de inglés, catalán, alemán y neerlandés, no la aplicación. Son para instalaciones CCSM compatibles: el ZIP
+principal instala español y no debe reemplazarse al publicar solo idiomas.
+La portada utiliza `public/css/sitio/inicio.css` y dos capturas de la demo
+en esa misma carpeta; súbelas junto con la vista y los catálogos de idioma.
+Las capturas muestran datos ficticios, no datos de un club.
+Las traducciones son locales y algunas secciones todavía permanecen en español.
+
+1. Utiliza los cuatro ZIP de idioma correspondientes a la versión probada de
+   CCSM y sus archivos `.zip.sha256`. Antes de subirlos, comprueba cada suma:
+
+   ```bash
+   sha256sum -c GreenPower-CCSM-en.zip.sha256
+   sha256sum -c GreenPower-CCSM-ca.zip.sha256
+   sha256sum -c GreenPower-CCSM-de.zip.sha256
+   sha256sum -c GreenPower-CCSM-nl.zip.sha256
+   ```
+
+2. Sube por FTP los ocho archivos a `public/descargas/idiomas/`, conservando
+   sus nombres. Sube también `src/Views/sitio/descargas.php` cuando cambien los
+   enlaces de la página. No subas el ZIP principal ni la configuración local.
+3. Si la raíz web es la carpeta principal de CCSM, comprueba el `.htaccess`
+   situado junto a `index.php`, **no** el de `public/`. La regla de recursos
+   debe incluir `descargas`:
+
+   ```apache
+   RewriteRule ^(css|js|uploads|descargas)(/.*)?$ public/$1$2 [L,NC]
+   ```
+
+   Conserva las demás reglas específicas del hosting; integra este cambio en
+   el archivo existente en lugar de sobrescribirlo si está personalizado. Si
+   `public/` es la raíz web, Apache sirve directamente la carpeta `descargas/`.
+4. Abre `https://ccsm.dbold.es/descargar` y descarga cada ZIP y su checksum desde
+   los enlaces. Comprueba las sumas de los archivos descargados y que las
+   rutas no devuelvan una página HTML de error.
+
+Para generar una nueva distribución y sus cuatro paquetes de idioma, sigue el
+comando de [README.md](README.md#standalone-distribution) y prueba la versión
+antes de publicarla. Generar los ZIP no los sube automáticamente al hosting.
+La edición instalable mantiene su acceso sencillo en `/login` y no publica estas
+rutas de la web oficial.
+En una instalación descargada, cada persona administradora añade el catálogo
+de idioma como se explica en
+[Mantenimiento](distribution/docs/MANTENIMIENTO.md#añadir-un-idioma-opcional).
+
 ## 3. Permisos de escritura
 
 El usuario del servidor web (`www-data`, `apache`, etc.) necesita permisos de escritura en:

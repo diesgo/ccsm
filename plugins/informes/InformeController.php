@@ -1,38 +1,24 @@
 <?php
 
+if (!defined('ROOT_PATH')) {
+    http_response_code(404);
+    exit;
+}
+
 require_once ROOT_PATH . '/core/Controller.php';
 require_once ROOT_PATH . '/core/Permissions.php';
-require_once ROOT_PATH . '/src/Models/Informe.php';
+if (!is_file(__DIR__ . '/Informe.php') || !is_file(__DIR__ . '/index.php')) {
+    error_log('Plugin de informes incompleto: faltan archivos.');
+    http_response_code(503);
+    exit('El plugin de informes está incompleto. Contacta con el administrador.');
+}
+require_once __DIR__ . '/Informe.php';
 
 class InformeController extends Controller
 {
-    public function demo()
+    protected function viewPath($view)
     {
-        if (Demo::activa() || intval($_SESSION['perfil_id'] ?? 0) !== 1) {
-            http_response_code(403);
-            $this->render('informes/demo', [
-                'titulo' => 'Seguimiento demo - GreenPower',
-                'error' => 'El registro real de visitantes solo está disponible para administradores fuera del modo demo.'
-            ]);
-            return;
-        }
-        try {
-            $pagina = Informe::filtros(['pagina' => $_GET['pagina'] ?? 1])['pagina'];
-            $registro = RegistroDemo::informe($pagina);
-        } catch (InvalidArgumentException $e) {
-            http_response_code(400);
-            $this->render('informes/demo', ['titulo' => 'Seguimiento demo - GreenPower', 'error' => $e->getMessage()]);
-            return;
-        } catch (PDOException $e) {
-            error_log('Error al consultar registro demo: ' . $e->getMessage());
-            http_response_code(503);
-            $this->render('informes/demo', [
-                'titulo' => 'Seguimiento demo - GreenPower',
-                'error' => 'No se pudo consultar el registro de demos. Revisa la migración y el registro del servidor.'
-            ]);
-            return;
-        }
-        $this->render('informes/demo', ['titulo' => 'Seguimiento demo - GreenPower', 'registro' => $registro]);
+        return $view === 'informes/index' ? __DIR__ . '/index.php' : parent::viewPath($view);
     }
 
     public function index()

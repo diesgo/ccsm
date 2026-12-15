@@ -35,7 +35,7 @@ variety management, tickets and invoices have local translations. Other sections
 and some server-side messages remain in Spanish. Names and other data entered by
 the club are not translated.
 
-Invoice PDFs use FPDF's built-in Windows-1252 font and require the PHP mbstring
+The optional invoice plugin uses FPDF's built-in Windows-1252 font and requires the PHP mbstring
 extension. They report an error rather than corrupting unsupported characters
 (such as emoji or non-Latin scripts). The PDFs are not tagged for accessibility.
 
@@ -61,7 +61,11 @@ Python 3.9+ is required only on the build machine. The builder uses an explicit
 runtime allowlist, generates neutral placeholder images, and never copies local
 configuration, uploads, sessions, demo data, development tools, or FTP settings.
 Alongside the Spanish-only application ZIP, it creates one optional language-pack
-ZIP per supported additional language. It writes per-file manifests, build
+ZIP per supported additional language and separate tickets, invoices and reports
+plugin ZIPs. The standalone application does not include those functions unless their
+plugins are installed. Existing installations retaining the legacy controllers
+keep those functions. See the bundled maintenance guide before adding or
+removing a plugin. It writes per-file manifests, build
 metadata for the application package, and external SHA-256 checksums.
 Use `--epoch SECONDS` (or `SOURCE_DATE_EPOCH`) for reproducible build timestamps.
 Source changes are included; `VERSION.json` identifies their payload hash and

@@ -1,4 +1,9 @@
 <?php
+if (!defined('ROOT_PATH')) {
+    http_response_code(404);
+    exit;
+}
+
 $esc = static function ($valor) { return htmlspecialchars((string) $valor, ENT_QUOTES, 'UTF-8'); };
 $numero = static function ($valor) { return number_format((float) $valor, 2, ',', '.'); };
 $urlInforme = static function ($cambios) use ($filtros) {

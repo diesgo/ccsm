@@ -2,7 +2,7 @@
 
 require __DIR__ . '/../config/config.php';
 require __DIR__ . '/../config/database.php';
-require __DIR__ . '/../src/Controllers/InformeController.php';
+require __DIR__ . '/../plugins/informes/InformeController.php';
 
 function verificarInforme($condicion, $mensaje)
 {
@@ -40,7 +40,7 @@ try {
         }
         $opciones = Informe::opciones();
         ob_start();
-        include __DIR__ . '/../src/Views/informes/index.php';
+        include __DIR__ . '/../plugins/informes/index.php';
         $html = ob_get_clean();
         verificarInforme(strpos($html, 'No hay operaciones') === false, 'No se renderizan los datos');
         verificarInforme(strpos($html, $nombre) !== false, 'Tipo de informe incorrecto');

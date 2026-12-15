@@ -11,6 +11,7 @@ import importlib.util
 import json
 import pathlib
 import re
+import shutil
 import socket
 import subprocess
 import tempfile
@@ -231,10 +232,131 @@ def run(prefix, archive_path=None):
             status, markup, _ = get("/idioma", {"idioma_csrf": language_token, "idioma": "es", "retorno": prefix + "/"})
             assert status == 200 and "Administración" in markup
             for path, expected in (("/compras/crear", "Registrar"), ("/dispensario", "socios"),
-                                   ("/informes", "Informes"), ("/usuarios/nuevo", "Heredar")):
+                                   ("/usuarios/nuevo", "Heredar")):
                 status, markup, _ = get(path)
                 assert status == 200 and expected.lower() in markup.lower(), path
                 assert "Uso de la demo y sugerencias" not in markup
+            local_php(f"""$db = Database::conectarServidor(); $db->exec("USE `{database}`");
+                $db->exec("INSERT INTO cuotas (id_cuota, nombre_cuota, importe) VALUES (1, 'Prueba', 0)");
+                $db->exec("INSERT INTO categorias (id_categoria, categoria) VALUES (1, 'Prueba')");
+                $db->exec("INSERT INTO productos (id_producto, producto, categoria_id, pvp)
+                    VALUES (1, 'Producto ficticio', 1, 5)");
+                $db->exec("INSERT INTO socios (id_socio, nombre, apellidos, cuota_id, saldo)
+                    VALUES (1, 'Socio', 'Ficticio', 1, 10)");
+                $db->exec("INSERT INTO ventas (id_venta, socio_id, producto_id, cantidad, total)
+                    VALUES (1, 1, 1, 1, 5)");
+                $db->exec("UPDATE configuracion_sistema SET valor = '0' WHERE clave = 'imprimir_ticket_termico'");
+                $db->exec("UPDATE configuracion_sistema SET valor = '0' WHERE clave = 'generar_factura_pdf'");
+                $db->exec("INSERT INTO users (nombre, email, username, password, perfil_id, activo)
+                    SELECT 'Operador', 'operador@example.invalid', 'operador', password, 2, 1 FROM users
+                    WHERE username = 'admin-instalado'");""")
+            assert get("/dispensario/ticket?id=1")[0] == 404
+            assert "/dispensario/ticket?id=" not in get("/dispensario")[1]
+            assert 'name="imprimir_ticket_termico"' not in get("/configuracion")[1]
+            assert get("/dispensario/factura?id=1")[0] == 404
+            assert get("/informes")[0] == 404
+            assert f'href="{prefix}/informes"' not in get("/")[1]
+            assert "/dispensario/factura?id=" not in get("/dispensario")[1]
+            assert 'name="generar_factura_pdf"' not in get("/configuracion")[1]
+            assert get("/configuracion/guardar", {"generar_factura_pdf": "1", "margen_beneficio": "30"})[0] == 200
+            assert local_php(f"""$db = Database::conectarServidor(); $db->exec("USE `{database}`");
+                echo $db->query("SELECT valor FROM configuracion_sistema WHERE clave = 'imprimir_ticket_termico'")->fetchColumn();""") == "0"
+            assert local_php(f"""$db = Database::conectarServidor(); $db->exec("USE `{database}`");
+                echo $db->query("SELECT valor FROM configuracion_sistema WHERE clave = 'generar_factura_pdf'")->fetchColumn();""") == "0"
+            pack = builder.build_ticket_plugin(app.parent / "tickets.zip", 1780272000)
+            with zipfile.ZipFile(pack) as plugin_archive:
+                for name in ("plugins/tickets/TicketController.php", "plugins/tickets/.htaccess"):
+                    destination = app / name
+                    destination.parent.mkdir(parents=True, exist_ok=True)
+                    destination.write_bytes(plugin_archive.read(name))
+            assert 'name="imprimir_ticket_termico"' in get("/configuracion")[1]
+            assert "/dispensario/ticket?id=" not in get("/dispensario")[1]
+            assert get("/configuracion/guardar", {"imprimir_ticket_termico": "1",
+                                                   "generar_factura_pdf": "1", "margen_beneficio": "30"})[0] == 200
+            assert "/dispensario/ticket?id=1" in get("/dispensario")[1]
+            status, ticket, _ = get("/dispensario/ticket?id=1")
+            assert status == 200 and "Socio Ficticio" in ticket and "Producto ficticio" in ticket and "window.print()" in ticket
+            restricted = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
+            assert request(restricted, base, prefix + "/login", {"username": "operador", "password": password})[0] == 200
+            assert request(restricted, base, prefix + "/dispensario/ticket?id=1")[0] == 403
+            plugin = app / "plugins/tickets/TicketController.php"
+            ticket_code = plugin.read_bytes()
+            plugin.unlink()
+            assert get("/dispensario/ticket?id=1")[0] == 404
+            legacy = app / "src/Controllers/TicketController.php"
+            legacy.write_bytes(ticket_code)
+            assert get("/dispensario/ticket?id=1")[0] == 200
+            legacy.unlink()
+            assert get("/dispensario/ticket?id=1")[0] == 404
+            assert local_php(f"""$db = Database::conectarServidor(); $db->exec("USE `{database}`");
+                echo $db->query("SELECT COUNT(*) FROM ventas WHERE id_venta = 1")->fetchColumn();""") == "1"
+            invoice_pack = builder.build_invoice_plugin(app.parent / "facturas.zip", 1780272000)
+            with zipfile.ZipFile(invoice_pack) as invoice_archive:
+                for name in invoice_archive.namelist():
+                    if name.startswith("plugins/facturas/") and not name.endswith("/"):
+                        destination = app / name
+                        destination.parent.mkdir(parents=True, exist_ok=True)
+                        destination.write_bytes(invoice_archive.read(name))
+            assert 'name="generar_factura_pdf"' in get("/configuracion")[1]
+            assert "/dispensario/factura?id=" not in get("/dispensario")[1]
+            assert get("/configuracion/guardar", {"generar_factura_pdf": "1", "margen_beneficio": "30"})[0] == 200
+            assert "/dispensario/factura?id=1" in get("/dispensario")[1]
+            with client.open(base + prefix + "/dispensario/factura?id=1") as response:
+                assert response.status == 200 and response.read().startswith(b"%PDF-")
+            assert request(restricted, base, prefix + "/dispensario/factura?id=1")[0] == 403
+            library = app / "plugins/facturas/fpdf/fpdf.php"
+            library_code = library.read_bytes()
+            library.unlink()
+            status, error, _ = get("/dispensario/factura?id=1")
+            assert status == 503 and "plugin de facturas está incompleto" in error
+            library.write_bytes(library_code)
+            invoice = app / "plugins/facturas/FacturaController.php"
+            invoice.unlink()
+            assert get("/dispensario/factura?id=1")[0] == 404
+            legacy_invoice = app / "src/Controllers/FacturaController.php"
+            legacy_code = (ROOT / "plugins/facturas/FacturaController.php").read_bytes()
+            legacy_code = legacy_code.replace(b"__DIR__ . '/fpdf/fpdf.php'",
+                                              b"ROOT_PATH . '/core/fpdf/fpdf.php'")
+            legacy_invoice.write_bytes(legacy_code)
+            shutil.copytree(app / "plugins/facturas/fpdf", app / "core/fpdf")
+            with client.open(base + prefix + "/dispensario/factura?id=1") as response:
+                assert response.status == 200 and response.read().startswith(b"%PDF-")
+            legacy_invoice.unlink()
+            assert get("/dispensario/factura?id=1")[0] == 404
+            reports_pack = builder.build_reports_plugin(app.parent / "informes.zip", 1780272000)
+            with zipfile.ZipFile(reports_pack) as reports_archive:
+                for name in reports_archive.namelist():
+                    if name.startswith("plugins/informes/") and not name.endswith("/"):
+                        destination = app / name
+                        destination.parent.mkdir(parents=True, exist_ok=True)
+                        destination.write_bytes(reports_archive.read(name))
+            assert f'href="{prefix}/informes"' in get("/")[1]
+            for kind in ("ventas", "compras", "productos", "socios"):
+                status, markup, _ = get("/informes?tipo=" + kind)
+                assert status == 200 and "Informes" in markup and "Fatal error" not in markup
+                assert ("No hay operaciones" if kind == "compras" else "Producto ficticio" if kind != "socios" else "Socio Ficticio") in markup
+            assert "Producto ficticio" in get("/informes?tipo=ventas")[1]
+            assert get("/informes?desde=2026-02-30")[0] == 400
+            assert "No hay operaciones" in get("/informes?tipo=ventas&desde=2000-01-01&hasta=2000-01-01")[1]
+            assert request(restricted, base, prefix + "/informes")[0] == 403
+            model = app / "plugins/informes/Informe.php"
+            model_code = model.read_bytes()
+            model.unlink()
+            status, error, _ = get("/informes")
+            assert status == 503 and "plugin de informes está incompleto" in error
+            model.write_bytes(model_code)
+            report_controller = app / "plugins/informes/InformeController.php"
+            report_controller.unlink()
+            assert get("/informes")[0] == 404
+            assert f'href="{prefix}/informes"' not in get("/")[1]
+            legacy_report = app / "src/Controllers/InformeController.php"
+            legacy_report.write_text("<?php class InformeController { public function index() { echo 'Informe legado'; } }")
+            assert "Informe legado" in get("/informes")[1]
+            assert f'href="{prefix}/informes"' in get("/")[1]
+            legacy_report.unlink()
+            assert get("/informes")[0] == 404
+            assert local_php(f"""$db = Database::conectarServidor(); $db->exec("USE `{database}`");
+                echo $db->query("SELECT COUNT(*) FROM ventas WHERE id_venta = 1")->fetchColumn();""") == "1"
             for path in ("/css/bootstrap.min.css", "/js/compras.js", "/uploads/socios/default.png"):
                 response = client.open(base + prefix + path)
                 assert response.status == 200

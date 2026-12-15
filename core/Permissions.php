@@ -1,5 +1,7 @@
 <?php
 
+require_once __DIR__ . '/PluginInformes.php';
+
 class Permissions
 {
     private const PROFILE_KEYS = [
@@ -226,10 +228,23 @@ class Permissions
             ],
         ];
 
+        if (!PluginInformes::disponible()
+            && !(defined('CCSM_DISTRIBUTION') && CCSM_DISTRIBUTION)
+            && (int) ($_SESSION['perfil_id'] ?? 0) === 1
+            && class_exists('Demo') && !Demo::activa()) {
+            $definitions['Control'][] = [
+                'permission' => ['ver_informes'], 'label' => 'Uso de la demo',
+                'url' => '/informes/demo', 'icon' => 'bi-people'
+            ];
+        }
+
         $groups = [];
         foreach ($definitions as $name => $items) {
             $visible = [];
             foreach ($items as $item) {
+                if ($item['url'] === '/informes' && !PluginInformes::disponible()) {
+                    continue;
+                }
                 if (defined('CCSM_DISTRIBUTION') && CCSM_DISTRIBUTION && $item['url'] === '/contacto/bandeja') {
                     continue;
                 }

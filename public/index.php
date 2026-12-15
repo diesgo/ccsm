@@ -62,6 +62,9 @@ require_once dirname(__DIR__) . '/core/Idioma.php';
 require_once dirname(__DIR__) . '/core/Demo.php';
 require_once dirname(__DIR__) . '/core/AnaliticaDemo.php';
 require_once dirname(__DIR__) . '/core/Router.php';
+require_once dirname(__DIR__) . '/core/PluginTickets.php';
+require_once dirname(__DIR__) . '/core/PluginFacturas.php';
+require_once dirname(__DIR__) . '/core/PluginInformes.php';
 
 if (Demo::activa()) {
     try {
@@ -112,8 +115,14 @@ $router = new Router();
 
 // Módulo de Inicio / Dashboard
 $router->get('', 'HomeController@index');
-$router->get('informes', 'InformeController@index');
-$router->get('informes/demo', 'InformeController@demo');
+$controladorInforme = PluginInformes::controlador();
+if ($controladorInforme !== null) {
+    $router->get('informes', static function () use ($controladorInforme) {
+        require_once $controladorInforme;
+        (new InformeController())->index();
+    });
+}
+$router->get('informes/demo', 'InformeDemoController@demo');
 
 // Módulo de Autenticación y Sesiones
 $router->get('login', 'AuthController@showLogin');
@@ -183,8 +192,20 @@ $router->get('dispensario/socio', 'DispensarioController@obtenerSocio');
 $router->post('dispensario/recargar', 'DispensarioController@recargarSaldo');
 $router->post('dispensario/cobrar', 'DispensarioController@cobrar');
 $router->get('dispensario/anular', 'DispensarioController@anularVenta');
-$router->get('dispensario/factura', 'FacturaController@generarA4');
-$router->get('dispensario/ticket', 'TicketController@imprimir');
+$controladorFactura = PluginFacturas::controlador();
+if ($controladorFactura !== null) {
+    $router->get('dispensario/factura', static function () use ($controladorFactura) {
+        require_once $controladorFactura;
+        (new FacturaController())->generarA4();
+    });
+}
+$controladorTicket = PluginTickets::controlador();
+if ($controladorTicket !== null) {
+    $router->get('dispensario/ticket', static function () use ($controladorTicket) {
+        require_once $controladorTicket;
+        (new TicketController())->imprimir();
+    });
+}
 
 // Módulo de Categorías
 $router->get('categorias', 'CategoriaController@index');

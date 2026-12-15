@@ -47,6 +47,10 @@ class Router
 
         // Buscar si la ruta actual existe en el mapa registrado del sistema
         if (isset($this->routes[$method][$url])) {
+            if (is_callable($this->routes[$method][$url])) {
+                call_user_func($this->routes[$method][$url]);
+                return;
+            }
             // Desestructuramos 'HomeController@index' en dos variables independientes sin usar índices numéricos
             list($controllerName, $action) = explode('@', $this->routes[$method][$url]);
 

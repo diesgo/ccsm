@@ -2,7 +2,7 @@
 
 require __DIR__ . '/../config/config.php';
 require __DIR__ . '/../config/database.php';
-require __DIR__ . '/../src/Controllers/InformeController.php';
+require __DIR__ . '/../src/Controllers/InformeDemoController.php';
 
 function verificarRegistro($condicion, $mensaje)
 {
@@ -11,7 +11,7 @@ function verificarRegistro($condicion, $mensaje)
     }
 }
 
-class RegistroPruebaController extends InformeController
+class RegistroPruebaController extends InformeDemoController
 {
     public $datos;
     public function render($vista, $datos = [])

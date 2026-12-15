@@ -1,10 +1,19 @@
 <?php
-// /src/Controllers/FacturaController.php
+
+if (!defined('ROOT_PATH')) {
+    http_response_code(404);
+    exit;
+}
 
 require_once ROOT_PATH . '/core/Controller.php';
 
-// 🌟 RUTA CORREGIDA: Apuntamos al nuevo directorio unificado de la librería
-require_once ROOT_PATH . '/core/fpdf/fpdf.php'; 
+$fpdf = __DIR__ . '/fpdf/fpdf.php';
+if (!is_file($fpdf)) {
+    error_log('Plugin de facturas incompleto: falta la biblioteca FPDF.');
+    http_response_code(503);
+    exit('El plugin de facturas está incompleto. Contacta con el administrador.');
+}
+require_once $fpdf;
 
 require_once ROOT_PATH . '/src/Models/Venta.php';
 require_once ROOT_PATH . '/src/Models/Socio.php';

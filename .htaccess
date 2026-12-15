@@ -7,7 +7,7 @@ DirectoryIndex index.php
     # RewriteBase /ccsm/
 
     # Bloquea carpetas privadas del proyecto.
-    RewriteRule ^(config|core|src|logs|sessions_temp|bin|tests)(/|$) - [F,L,NC]
+    RewriteRule ^(config|core|src|plugins|logs|sessions_temp|bin|tests)(/|$) - [F,L,NC]
 
     # Recursos públicos e instalador: se sirven desde /public sin cambiar la URL.
     RewriteRule ^(css|js|uploads|descargas)(/.*)?$ public/$1$2 [L,NC]

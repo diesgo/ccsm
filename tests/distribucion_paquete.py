@@ -40,6 +40,15 @@ class PackageTests(unittest.TestCase):
                 self.assertNotIn("src/Controllers/ContactoController.php", names)
                 self.assertNotIn("src/Controllers/DemoController.php", names)
                 self.assertNotIn("src/Controllers/SitioController.php", names)
+                self.assertNotIn("src/Controllers/TicketController.php", names)
+                self.assertFalse(any(name.startswith("plugins/tickets/") for name in names))
+                self.assertNotIn("src/Controllers/FacturaController.php", names)
+                self.assertFalse(any(name.startswith(("plugins/facturas/", "core/fpdf/")) for name in names))
+                self.assertNotIn("src/Controllers/InformeController.php", names)
+                self.assertNotIn("src/Controllers/InformeDemoController.php", names)
+                self.assertNotIn("src/Models/Informe.php", names)
+                self.assertNotIn("src/Views/informes/index.php", names)
+                self.assertFalse(any(name.startswith("plugins/informes/") for name in names))
                 self.assertNotIn("src/Views/auth/demo.php", names)
                 self.assertFalse(any(name.startswith("src/Views/sitio/") for name in names))
                 self.assertFalse(any(name.startswith("public/css/sitio/") for name in names))
@@ -59,6 +68,68 @@ class PackageTests(unittest.TestCase):
                 self.assertEqual(checksum, hashlib.sha256(target.read_bytes()).hexdigest())
                 second = builder.build(pathlib.Path(temporary) / "app2.zip", 1780272000)
                 self.assertEqual(target.read_bytes(), second.read_bytes())
+
+    def test_optional_ticket_plugin(self):
+        with tempfile.TemporaryDirectory(prefix="ccsm_ticket_test_") as temporary:
+            directory = pathlib.Path(temporary)
+            target = builder.build_ticket_plugin(directory / "ticket.zip", 1780272000)
+            with zipfile.ZipFile(target) as archive:
+                self.assertIsNone(archive.testzip())
+                names = {name for name in archive.namelist() if not name.endswith("/")}
+                self.assertEqual(names, {
+                    "plugins/tickets/TicketController.php", "plugins/tickets/.htaccess",
+                    "LEEME.txt", "MANIFEST.sha256",
+                })
+                for line in archive.read("MANIFEST.sha256").decode().splitlines():
+                    digest, name = line.split("  ", 1)
+                    self.assertEqual(hashlib.sha256(archive.read(name)).hexdigest(), digest)
+                self.assertEqual(
+                    archive.read("plugins/tickets/TicketController.php"),
+                    (ROOT / "plugins/tickets/TicketController.php").read_bytes(),
+                )
+            again = builder.build_ticket_plugin(directory / "again.zip", 1780272000)
+            self.assertEqual(target.read_bytes(), again.read_bytes())
+
+    def test_optional_invoice_plugin(self):
+        with tempfile.TemporaryDirectory(prefix="ccsm_invoice_test_") as temporary:
+            directory = pathlib.Path(temporary)
+            target = builder.build_invoice_plugin(directory / "invoice.zip", 1780272000)
+            with zipfile.ZipFile(target) as archive:
+                self.assertIsNone(archive.testzip())
+                names = {name for name in archive.namelist() if not name.endswith("/")}
+                for name in (
+                    "plugins/facturas/FacturaController.php", "plugins/facturas/.htaccess",
+                    "plugins/facturas/fpdf/fpdf.php", "plugins/facturas/fpdf/font/helvetica.json",
+                ):
+                    self.assertIn(name, names)
+                self.assertFalse(any("makefont/" in name or name.startswith("core/") for name in names))
+                self.assertIn("mbstring", archive.read("LEEME.txt").decode())
+                covered = set()
+                for line in archive.read("MANIFEST.sha256").decode().splitlines():
+                    digest, name = line.split("  ", 1)
+                    self.assertEqual(hashlib.sha256(archive.read(name)).hexdigest(), digest)
+                    covered.add(name)
+                self.assertEqual(covered, names - {"MANIFEST.sha256"})
+            again = builder.build_invoice_plugin(directory / "again.zip", 1780272000)
+            self.assertEqual(target.read_bytes(), again.read_bytes())
+
+    def test_optional_reports_plugin(self):
+        with tempfile.TemporaryDirectory(prefix="ccsm_reports_test_") as temporary:
+            directory = pathlib.Path(temporary)
+            target = builder.build_reports_plugin(directory / "reports.zip", 1780272000)
+            with zipfile.ZipFile(target) as archive:
+                self.assertIsNone(archive.testzip())
+                names = {name for name in archive.namelist() if not name.endswith("/")}
+                self.assertEqual(names, {
+                    "plugins/informes/InformeController.php", "plugins/informes/Informe.php",
+                    "plugins/informes/index.php", "plugins/informes/.htaccess",
+                    "LEEME.txt", "MANIFEST.sha256",
+                })
+                for line in archive.read("MANIFEST.sha256").decode().splitlines():
+                    digest, name = line.split("  ", 1)
+                    self.assertEqual(hashlib.sha256(archive.read(name)).hexdigest(), digest)
+            again = builder.build_reports_plugin(directory / "again.zip", 1780272000)
+            self.assertEqual(target.read_bytes(), again.read_bytes())
 
     def test_optional_language_packs(self):
         with tempfile.TemporaryDirectory(prefix="ccsm_language_test_") as temporary:

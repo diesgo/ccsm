@@ -13,8 +13,8 @@ redistribución del código propio deben acordarse con su titular.
   Fuente del aviso: https://github.com/twbs/icons/blob/v1.13.1/LICENSE
 - Chart.js 4.5.1 — MIT — Copyright (c) 2014-2024 Chart.js Contributors.
   Fuente del aviso: https://github.com/chartjs/Chart.js/blob/v4.5.1/LICENSE.md
-- FPDF 1.9 — Olivier Plathey. Se conservan los avisos del autor en
-  `core/fpdf/fpdf.php`. Su FAQ autoriza el uso e incorporación en aplicaciones
+- FPDF 1.9 — Olivier Plathey. Se incluye en el plugin opcional de facturas,
+  con los avisos del autor en `plugins/facturas/fpdf/fpdf.php`. Su FAQ autoriza el uso e incorporación en aplicaciones
   comerciales y no comerciales, con o sin modificaciones, sin restricciones
   de uso: https://www.fpdf.org/en/FAQ.php#q1
 

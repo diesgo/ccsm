@@ -31,7 +31,7 @@ y salir. Administración agrupa tareas en:
 - **Club:** Socios y Cuotas.
 - **Compras:** Compras y Proveedores.
 - **Inventario:** Productos, Categorías y Variedades.
-- **Control:** Informes, Personal, Roles y Configuración.
+- **Control:** Personal, Roles, Configuración e Informes si está instalado el plugin.
 
 No todas las personas ven todos los enlaces. Esta edición no incluye la
 portada comercial, la demo ni su bandeja de contacto.
@@ -178,13 +178,16 @@ no asumas que toda la venta se ha revertido.
 ## 7. Historial, impresión y anulaciones
 
 Con permiso de historial puedes consultar las retiradas del socio seleccionado
-y las operaciones recientes del TPV. Para intervalos exactos utiliza Informes:
+y las operaciones recientes del TPV. Para intervalos exactos utiliza el plugin
+opcional de Informes:
 los listados de operaciones del TPV pueden contener fechas anteriores aunque
 algún rótulo se refiera a la jornada.
 
-Los botones de ticket térmico y factura PDF requieren tanto el permiso
-individual correspondiente como la opción de impresión habilitada en
-Configuración. Permite las ventanas emergentes del sitio para los tickets.
+Los tickets y las facturas PDF requieren sus respectivos plugins opcionales.
+Una vez instalado el plugin, su botón requiere también el permiso individual
+correspondiente y la opción de impresión habilitada en Configuración. El plugin
+de facturas necesita la extensión PHP `mbstring`. Consulta la guía de
+mantenimiento para instalarlos. Permite las ventanas emergentes para los tickets.
 La impresión usa el navegador y la impresora configurada; no integra
 automáticamente un dispositivo físico o un sistema fiscal.
 
@@ -199,7 +202,8 @@ los requisitos de facturación o certificación de tu jurisdicción.
 
 ## 8. Informes y resumen
 
-En **Control → Informes** se consultan:
+Con el plugin de informes instalado y el permiso correspondiente, en
+**Control → Informes** se consultan:
 
 - Historial de ventas.
 - Ventas agrupadas por producto.
@@ -255,12 +259,13 @@ el permiso habilita la operación directamente.
 
 ## 10. Configuración y rutina de trabajo
 
-En **Control → Configuración** se habilitan tickets, facturas PDF y el margen
-orientativo. El permiso de consulta no permite guardar cambios.
+En **Control → Configuración** se ajusta el margen orientativo y se habilitan
+los plugins de tickets y facturas PDF que estén instalados. El permiso de
+consulta no permite guardar cambios.
 
 Al abrir la jornada, comprueba acceso, stock, precios y cuentas del personal.
 Durante el trabajo revisa socio y cesta antes de confirmar y evita duplicar
-operaciones tras un error de red. Al cerrar, revisa los informes, las
+operaciones tras un error de red. Al cerrar, revisa los informes disponibles, las
 incidencias y las copias de seguridad; cierra sesión en equipos compartidos.
 
 No se incluye un cierre formal de caja, conciliación bancaria, pago con

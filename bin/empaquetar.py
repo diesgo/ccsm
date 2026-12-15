@@ -34,7 +34,8 @@ FILES = (
 )
 EXCLUDED = {
     "src/Controllers/ContactoController.php", "src/Controllers/DemoController.php",
-    "src/Controllers/SitioController.php", "src/Models/Contacto.php", "src/Views/auth/demo-salir.php",
+    "src/Controllers/SitioController.php", "src/Controllers/InformeDemoController.php",
+    "src/Models/Contacto.php", "src/Views/auth/demo-salir.php",
     "src/Views/auth/demo.php",
     "src/Views/informes/demo.php", "src/Views/auth/login.php",
 }
@@ -266,6 +267,74 @@ def build_language_pack(language, output, epoch):
     )
 
 
+def build_ticket_plugin(output, epoch):
+    files = ("plugins/tickets/TicketController.php", "plugins/tickets/.htaccess")
+    entries = {name: read_source(name) for name in files}
+    entries["LEEME.txt"] = (
+        "GreenPower CCSM: plugin de tickets\n\n"
+        "Para la versión de CCSM que admite este plugin. Haz una copia de seguridad.\n"
+        "Extrae el ZIP en tu ordenador y sube por FTP/SFTP la carpeta plugins/tickets\n"
+        "con todos sus archivos, incluido .htaccess, a la raíz de la aplicación.\n"
+        "No sustituye configuración, permisos, ventas ni datos de socios.\n"
+        "La suma SHA-256 detecta cambios, pero no acredita la procedencia.\n"
+    ).encode()
+    entries["MANIFEST.sha256"] = "".join(
+        f"{hashlib.sha256(data).hexdigest()}  {name}\n"
+        for name, data in sorted(entries.items())
+    ).encode()
+    return write_archive(output, entries, epoch, ("plugins/", "plugins/tickets/"))
+
+
+def build_invoice_plugin(output, epoch):
+    files = [
+        "plugins/facturas/FacturaController.php", "plugins/facturas/.htaccess",
+        "plugins/facturas/fpdf/fpdf.php", "plugins/facturas/fpdf/fpdf.css",
+    ]
+    fonts = ROOT / "plugins/facturas/fpdf/font"
+    files.extend(path.relative_to(ROOT).as_posix() for path in sorted(fonts.glob("*.json")))
+    if "plugins/facturas/fpdf/font/helvetica.json" not in files:
+        raise RuntimeError("Missing FPDF fonts")
+    entries = {name: read_source(name) for name in files}
+    entries["LEEME.txt"] = (
+        "GreenPower CCSM: plugin de facturas\n\n"
+        "Para la versión de CCSM que admite este plugin. Haz una copia de seguridad.\n"
+        "Extrae el ZIP en tu ordenador y sube por FTP/SFTP la carpeta plugins/facturas\n"
+        "con todos sus archivos, incluido .htaccess, a la raíz de la aplicación.\n"
+        "Necesita PHP con la extensión mbstring. No modifica datos ni configuración.\n"
+        "Incluye FPDF 1.9 de Olivier Plathey: https://www.fpdf.org/en/FAQ.php#q1\n"
+        "La suma SHA-256 detecta cambios, pero no acredita la procedencia.\n"
+    ).encode()
+    entries["MANIFEST.sha256"] = "".join(
+        f"{hashlib.sha256(data).hexdigest()}  {name}\n"
+        for name, data in sorted(entries.items())
+    ).encode()
+    return write_archive(output, entries, epoch, (
+        "plugins/", "plugins/facturas/", "plugins/facturas/fpdf/",
+        "plugins/facturas/fpdf/font/",
+    ))
+
+
+def build_reports_plugin(output, epoch):
+    files = (
+        "plugins/informes/InformeController.php", "plugins/informes/Informe.php",
+        "plugins/informes/index.php", "plugins/informes/.htaccess",
+    )
+    entries = {name: read_source(name) for name in files}
+    entries["LEEME.txt"] = (
+        "GreenPower CCSM: plugin de informes\n\n"
+        "Para la versión de CCSM que admite este plugin. Haz una copia de seguridad.\n"
+        "Extrae el ZIP en tu ordenador y sube por FTP/SFTP la carpeta plugins/informes\n"
+        "con todos sus archivos, incluido .htaccess, a la raíz de la aplicación.\n"
+        "No sustituye configuración, permisos, ventas, compras ni datos de socios.\n"
+        "La suma SHA-256 detecta cambios, pero no acredita la procedencia.\n"
+    ).encode()
+    entries["MANIFEST.sha256"] = "".join(
+        f"{hashlib.sha256(data).hexdigest()}  {name}\n"
+        for name, data in sorted(entries.items())
+    ).encode()
+    return write_archive(output, entries, epoch, ("plugins/", "plugins/informes/"))
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", required=True, type=pathlib.Path)
@@ -277,3 +346,6 @@ if __name__ == "__main__":
     for language in LANGUAGE_PACKS:
         output = args.output.with_name(f"{args.output.stem}-{language}.zip")
         print(build_language_pack(language, output, args.epoch))
+    print(build_ticket_plugin(args.output.with_name(f"{args.output.stem}-plugin-tickets.zip"), args.epoch))
+    print(build_invoice_plugin(args.output.with_name(f"{args.output.stem}-plugin-facturas.zip"), args.epoch))
+    print(build_reports_plugin(args.output.with_name(f"{args.output.stem}-plugin-informes.zip"), args.epoch))

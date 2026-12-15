@@ -30,10 +30,10 @@ class FakeStatement {
     }
 }
 if ($argv[2] === 'pdf') {
-    require ROOT_PATH . '/src/Controllers/FacturaController.php';
+    require ROOT_PATH . '/plugins/facturas/FacturaController.php';
     (new FacturaController())->generarA4();
 } else {
-    require ROOT_PATH . '/src/Controllers/TicketController.php';
+    require ROOT_PATH . '/plugins/tickets/TicketController.php';
     (new TicketController())->imprimir();
 }
 """

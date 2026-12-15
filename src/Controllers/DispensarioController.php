@@ -7,6 +7,8 @@ require_once ROOT_PATH . '/src/Models/Producto.php';
 require_once ROOT_PATH . '/src/Models/Venta.php';
 require_once ROOT_PATH . '/src/Models/Categoria.php'; // <-- REQUERIMOS EL MODELO
 require_once ROOT_PATH . '/core/Permissions.php';
+require_once ROOT_PATH . '/core/PluginTickets.php';
+require_once ROOT_PATH . '/core/PluginFacturas.php';
 
 
 class DispensarioController extends Controller
@@ -38,8 +40,8 @@ class DispensarioController extends Controller
             'ventasDelDia' => $ventasHoy,
             'puedeCrearSocios' => Permissions::allows('crear_socios', $permisos),
             'puedeVerHistorial' => $puedeVerHistorial,
-            'puedeImprimirTicket' => Permissions::allows('imprimir_ticket_dispensario', $permisos),
-            'puedeImprimirFactura' => Permissions::allows('imprimir_factura_dispensario', $permisos),
+            'puedeImprimirTicket' => PluginTickets::disponible() && Permissions::allows('imprimir_ticket_dispensario', $permisos),
+            'puedeImprimirFactura' => PluginFacturas::disponible() && Permissions::allows('imprimir_factura_dispensario', $permisos),
             'puedeAnularVentas' => Permissions::allows('anular_ventas', $permisos),
         ]);
     }

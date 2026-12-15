@@ -2,6 +2,8 @@
 // /src/Views/configuracion/index.php
 $cfg = $opciones_sistema ?? [];
 $ticketActivo = intval($cfg['imprimir_ticket_termico'] ?? 1) === 1;
+$ticketDisponible = $ticketDisponible ?? false;
+$facturaDisponible = $facturaDisponible ?? false;
 $pdfActivo    = intval($cfg['generar_factura_pdf'] ?? 1) === 1;
 $margenBeneficio = is_numeric($cfg['margen_beneficio'] ?? null) ? $cfg['margen_beneficio'] : '30';
 $puedeEditar = $puedeEditar ?? false;
@@ -19,12 +21,13 @@ $puedeEditar = $puedeEditar ?? false;
             <div class="alert alert-info" role="status">Tienes acceso de consulta; para guardar cambios necesitas el permiso de modificación.</div>
         <?php endif; ?>
         <form action="<?php echo URL_ROOT; ?>/configuracion/guardar" method="POST" autocomplete="off">
+            <?php if ($ticketDisponible || $facturaDisponible): ?>
             <h3 class="h6 fw-bold text-secondary text-uppercase border-bottom pb-2 mb-4">
                 <i class="bi bi-printer me-1"></i> Preferencias de Facturación y Salidas de Impresión
             </h3>
             
             <div class="row g-4 mb-4">
-                <!-- Módulo 1: Ticket Térmico -->
+                <?php if ($ticketDisponible): ?>
                 <div class="col-12 col-md-6">
                     <div class="border rounded-3 p-4 bg-light shadow-sm h-100 d-flex flex-column justify-content-between">
                         <div>
@@ -43,8 +46,10 @@ $puedeEditar = $puedeEditar ?? false;
                         </div>
                     </div>
                 </div>
+                <?php endif; ?>
 
                 <!-- Módulo 2: Factura Folio A4 -->
+                <?php if ($facturaDisponible): ?>
                 <div class="col-12 col-md-6">
                     <div class="border rounded-3 p-4 bg-light shadow-sm h-100 d-flex flex-column justify-content-between">
                         <div>
@@ -63,7 +68,9 @@ $puedeEditar = $puedeEditar ?? false;
                         </div>
                     </div>
                 </div>
+                <?php endif; ?>
             </div>
+            <?php endif; ?>
 
             <h3 class="h6 fw-bold text-secondary text-uppercase border-bottom pb-2 mb-4">
                 <i class="bi bi-percent me-1"></i> Precios de Productos

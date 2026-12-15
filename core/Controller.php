@@ -3,6 +3,10 @@
 require_once __DIR__ . '/Idioma.php';
 
 class Controller {
+    protected function viewPath($view) {
+        return ROOT_PATH . '/src/Views/' . $view . '.php';
+    }
+
     public function render($view, $data = []) {
         if (!empty($data['error']) && class_exists('AnaliticaDemo')) {
             AnaliticaDemo::resultado(false);
@@ -18,7 +22,7 @@ class Controller {
             return;
         }
 
-        $viewFile = ROOT_PATH . '/src/Views/' . $view . '.php';
+        $viewFile = $this->viewPath($view);
 
         if (!file_exists($viewFile)) {
             die("La vista src/Views/{$view}.php no existe.");

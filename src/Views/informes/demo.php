@@ -1,6 +1,10 @@
 <?php $esc = static function ($valor) { return htmlspecialchars((string) $valor, ENT_QUOTES, 'UTF-8'); }; ?>
 <div class="mb-4">
-    <a href="<?php echo URL_ROOT; ?>/informes" class="btn btn-outline-secondary mb-3">Volver a informes</a>
+    <?php if (PluginInformes::disponible()): ?>
+        <a href="<?php echo URL_ROOT; ?>/informes" class="btn btn-outline-secondary mb-3">Volver a informes</a>
+    <?php else: ?>
+        <a href="<?php echo URL_ROOT; ?>/" class="btn btn-outline-secondary mb-3">Volver al panel</a>
+    <?php endif; ?>
     <h2 class="h4">Uso de la demo y sugerencias</h2>
     <p class="text-muted">Registro permanente de visitas. Las repeticiones se detectan por email declarado, no verificado.</p>
 </div>

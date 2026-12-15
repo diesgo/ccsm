@@ -27,7 +27,7 @@ versión posterior para actualizar:
    versión. No importes el esquema completo encima de datos existentes.
 5. Sube el código, sin sobrescribir configuración, candados, marcador de
    distribución ni imágenes existentes.
-6. Comprueba login, permisos, TPV, compras e informes. Recarga sin caché.
+6. Comprueba login, permisos, TPV, compras y los plugins instalados. Recarga sin caché.
 7. Reanuda el servicio únicamente cuando las comprobaciones sean correctas.
 
 No uses sincronizaciones que borren archivos remotos ni paquetes de la web
@@ -51,6 +51,67 @@ No reemplaces `core/traducciones.php`, no subas el ZIP a una carpeta pública y
 no elimines las reglas de protección de `core/`. Si retiras un catálogo, las
 cuentas que lo tuvieran seleccionado volverán a español hasta que se instale
 otra vez.
+
+## Añadir o retirar el plugin de tickets
+
+La aplicación base nueva no incluye la impresión de tickets. El paquete de
+tickets solo es compatible con versiones que incluyan el soporte para este
+plugin; no incorpora todavía instalación desde el panel ni firma integrada.
+
+1. Haz una copia de seguridad y verifica la suma `.sha256` del paquete obtenido
+   de una fuente de confianza. Una suma no demuestra su procedencia.
+2. Extrae el ZIP en tu ordenador y sube por FTP/SFTP `plugins/tickets/` a la
+   raíz de la aplicación, incluyendo el archivo oculto `.htaccess`.
+3. Comprueba en configuración que el ticket esté activado, concede el permiso
+   de impresión a quien lo necesite y prueba una venta existente.
+
+Para retirarlo, elimina solo `plugins/tickets/` mediante FTP/SFTP. No se
+eliminan ventas, socios, configuración ni permisos. Si esta instalación se
+actualizó desde una versión anterior, puede conservar el controlador antiguo
+`src/Controllers/TicketController.php`; mientras exista, seguirá habilitando
+la impresión. Para retirarla también en ese caso, haz copia de ese archivo y
+elimínalo. No borres otros controladores ni carpetas.
+
+## Añadir o retirar el plugin de facturas
+
+La aplicación base nueva no incluye la generación de facturas PDF. El plugin
+requiere una versión de CCSM compatible y la extensión PHP `mbstring`. Aún no
+dispone de instalación desde el panel ni de verificación de firma integrada.
+
+1. Haz una copia de seguridad y verifica la suma `.sha256` del paquete obtenido
+   de una fuente de confianza. Una suma no demuestra su procedencia.
+2. Extrae el ZIP en tu ordenador y sube por FTP/SFTP `plugins/facturas/`
+   completo, con la biblioteca `fpdf/` y el archivo oculto `.htaccess`, a la
+   raíz de la aplicación.
+3. En configuración, activa la factura, concede el permiso correspondiente y
+   comprueba una venta existente.
+
+Para retirarlo, elimina solo `plugins/facturas/` mediante FTP/SFTP. No se
+eliminan ventas, socios, configuración ni permisos. Las instalaciones
+actualizadas pueden conservar `src/Controllers/FacturaController.php` y
+`core/fpdf/` de la versión anterior; el controlador antiguo seguirá habilitando
+la factura. Para retirarla también en ese caso, haz copia del controlador
+antiguo y elimínalo. No elimines bibliotecas u otros archivos existentes sin
+comprobar antes sus dependencias.
+
+## Añadir o retirar el plugin de informes
+
+La aplicación base nueva no incluye informes de ventas y compras. El plugin
+requiere una versión de CCSM compatible y aún no dispone de instalación desde
+el panel ni de verificación de firma integrada.
+
+1. Haz una copia de seguridad y verifica la suma `.sha256` del paquete obtenido
+   de una fuente de confianza. Una suma no demuestra su procedencia.
+2. Extrae el ZIP en tu ordenador y sube por FTP/SFTP `plugins/informes/`
+   completo, incluido el archivo oculto `.htaccess`, a la raíz de la aplicación.
+3. Concede el permiso de consulta de informes y comprueba los datos mostrados.
+
+Para retirarlo, elimina solo `plugins/informes/` mediante FTP/SFTP. No se
+eliminan ventas, compras, socios ni permisos. Las instalaciones actualizadas
+pueden conservar `src/Controllers/InformeController.php` y sus dependencias:
+mientras exista ese controlador, seguirán disponibles los informes antiguos.
+Para retirarlos también en ese caso, haz copia del controlador y elimínalo. No
+elimines otros archivos sin comprobar antes sus dependencias.
 
 ## Restauración y retroceso
 

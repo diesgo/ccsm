@@ -1,5 +1,9 @@
 <?php
-// /src/Controllers/TicketController.php
+
+if (!defined('ROOT_PATH')) {
+    http_response_code(404);
+    exit;
+}
 
 require_once ROOT_PATH . '/core/Controller.php';
 

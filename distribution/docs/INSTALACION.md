@@ -14,6 +14,13 @@
 - HTTPS y un navegador actualizado con JavaScript.
 - Espacio para base de datos, fotos, sesiones, logs y sus copias de seguridad.
 
+Para instalar o actualizar plugins firmados desde Configuración, PHP necesita
+también las extensiones `zip` y `sodium`, y permisos de escritura en `plugins/`.
+Para utilizar el catálogo oficial se necesita además acceso HTTPS saliente y
+`allow_url_fopen`. Estos requisitos son opcionales para la instalación inicial
+de CCSM. Consulta [Mantenimiento](MANTENIMIENTO.md) para conocer los pasos y
+la alternativa de instalación manual.
+
 No hacen falta Composer, Node.js, Python ni Git en el hosting para instalar.
 El ZIP ya contiene los recursos PHP, CSS, JavaScript y fuentes necesarios.
 
@@ -125,6 +132,10 @@ protecciones Apache. No uses datos reales hasta resolverlo.
   solicita una actualización, no una instalación.
 - **Instalación protegida:** existe configuración o candado; no los borres para
   forzar una reinstalación sobre datos existentes.
+- **El panel de plugins indica que falta `sodium` o `zip`:** activa las
+  extensiones que falten en el PHP del servidor web y recarga el servicio según
+  las instrucciones de tu proveedor. El PHP de la terminal puede ser distinto
+  del que usa Apache.
 - **Fallo a mitad del esquema:** MariaDB no revierte automáticamente los DDL.
   Revisa esa base y utiliza una nueva vacía antes de repetir, conservando los
   archivos necesarios para diagnosticar el fallo.

@@ -7,6 +7,7 @@ $facturaDisponible = $facturaDisponible ?? false;
 $pdfActivo    = intval($cfg['generar_factura_pdf'] ?? 1) === 1;
 $margenBeneficio = is_numeric($cfg['margen_beneficio'] ?? null) ? $cfg['margen_beneficio'] : '30';
 $puedeEditar = $puedeEditar ?? false;
+$pluginsDistribucion = $pluginsDistribucion ?? false;
 ?>
 
 <div class="card shadow-sm border-0 rounded-3">
@@ -15,6 +16,43 @@ $puedeEditar = $puedeEditar ?? false;
             <i class="bi bi-gear-widg-set text-success"></i> Opciones del Sistema y Módulos de Caja
         </h2>
     </div>
+
+    <?php if ($pluginsDistribucion && $puedeEditar): ?>
+    <section class="card shadow-sm border-0 rounded-3 mt-4" aria-labelledby="plugins-titulo">
+        <div class="card-body p-4">
+            <h2 id="plugins-titulo" class="h5 fw-bold">Instalar o actualizar plugins</h2>
+            <p>Solo se aceptan paquetes firmados por GreenPower. Haz una copia de seguridad antes de actualizar.</p>
+            <p class="text-muted">Requiere PHP con zip y sodium y permisos de escritura en plugins. El catálogo necesita acceso HTTPS saliente.</p>
+            <?php if ($mensajePlugins !== null): ?>
+                <div class="alert <?php echo $mensajePlugins['ok'] ? 'alert-success' : 'alert-danger'; ?>" role="<?php echo $mensajePlugins['ok'] ? 'status' : 'alert'; ?>"<?php if (!$mensajePlugins['ok']): ?> id="error-plugin" tabindex="-1"<?php endif; ?>><?php echo htmlspecialchars($mensajePlugins['texto'], ENT_QUOTES, 'UTF-8'); ?></div>
+                <?php if (!$mensajePlugins['ok']): ?><script>document.getElementById('error-plugin').focus();</script><?php endif; ?>
+            <?php endif; ?>
+            <form action="<?php echo URL_ROOT; ?>/configuracion/instalar-plugin" method="post" enctype="multipart/form-data">
+                <input type="hidden" name="csrf" value="<?php echo htmlspecialchars($_SESSION['plugins_csrf'], ENT_QUOTES, 'UTF-8'); ?>">
+                <div class="mb-3">
+                    <label class="form-label" for="plugin">Plugin</label>
+                    <select class="form-select" id="plugin" name="plugin" required>
+                        <option value="tickets">Tickets</option>
+                        <option value="facturas">Facturas</option>
+                        <option value="informes">Informes</option>
+                    </select>
+                </div>
+                <p class="mb-2">Para instalar desde el catálogo oficial:</p>
+                <button type="submit" class="btn btn-success mb-4" name="origen" value="catalogo" formnovalidate>Instalar desde el catálogo</button>
+                <p class="mb-2" id="archivos-plugin-ayuda">Para subir archivos, selecciona el ZIP y su archivo de firma <code>.sig</code>; ambos son obligatorios:</p>
+                <div class="mb-3">
+                    <label class="form-label" for="paquete-plugin">Paquete ZIP</label>
+                    <input class="form-control" type="file" id="paquete-plugin" name="paquete" accept=".zip" aria-describedby="archivos-plugin-ayuda" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label" for="firma-plugin">Firma del paquete</label>
+                    <input class="form-control" type="file" id="firma-plugin" name="firma" accept=".sig" aria-describedby="archivos-plugin-ayuda" required>
+                </div>
+                <button type="submit" class="btn btn-outline-success" name="origen" value="archivo">Instalar archivos seleccionados</button>
+            </form>
+        </div>
+    </section>
+    <?php endif; ?>
     
     <div class="card-body p-4">
         <?php if (!$puedeEditar): ?>

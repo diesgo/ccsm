@@ -3,6 +3,12 @@
 return array (
   'web_inicio' => 'Inicio',
   'web_descargas' => 'Descargas',
+  'web_plugins' => 'Plugins opcionales',
+  'web_plugins_intro' => 'Estos plugins amplían una instalación compatible de CCSM y se instalan por separado. El plugin de facturas requiere la extensión PHP mbstring.',
+  'web_plugin_facturas' => 'Facturas',
+  'web_plugin_informes' => 'Informes',
+  'web_plugin_tickets' => 'Tickets',
+  'web_firma' => 'Descargar firma',
   'web_probar' => 'Probar la demo',
   'web_idiomas' => 'Paquetes de idioma',
   'web_idiomas_intro' => 'Añade idiomas a una instalación compatible. El paquete base está en español.',

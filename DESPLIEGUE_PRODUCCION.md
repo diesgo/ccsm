@@ -53,8 +53,8 @@ se necesita `.htaccess`.
 ### Publicar los paquetes de idioma de la web oficial
 
 La web pública separa la portada (`/inicio`), el acceso (`/login`), la demo
-(`/demo`) y la página de idiomas (`/descargar`). Esta última ofrece únicamente paquetes
-independientes de inglés, catalán, alemán y neerlandés, no la aplicación. Son para instalaciones CCSM compatibles: el ZIP
+(`/demo`) y la página de descargas (`/descargar`). Esta última ofrece paquetes
+independientes de idiomas y plugins, no la aplicación. Son para instalaciones CCSM compatibles: el ZIP
 principal instala español y no debe reemplazarse al publicar solo idiomas.
 La portada utiliza `public/css/sitio/inicio.css` y dos capturas de la demo
 en esa misma carpeta; súbelas junto con la vista y los catálogos de idioma.
@@ -89,8 +89,24 @@ Las traducciones son locales y algunas secciones todavía permanecen en español
    los enlaces. Comprueba las sumas de los archivos descargados y que las
    rutas no devuelvan una página HTML de error.
 
-Para generar una nueva distribución y sus cuatro paquetes de idioma, sigue el
-comando de [README.md](README.md#standalone-distribution) y prueba la versión
+Los plugins de tickets, facturas e informes se publican de forma independiente.
+Para cada uno, firma el ZIP con la clave privada oficial, verifica la firma y
+la suma `.zip.sha256`, y sube el ZIP, su `.zip.sha256` y su `.zip.sig` por FTP a
+`public/descargas/plugins/`, conservando los nombres generados. Sube también la
+vista de descargas, `src/Controllers/SitioController.php` y los catálogos
+`core/idiomas/*.php` actualizados. Comprueba desde `/descargar` que los tres ZIP
+y sus sumas y firmas se descargan correctamente. Una suma detecta alteraciones, pero no
+demuestra la procedencia; publícalos desde una fuente de confianza.
+
+La clave privada debe permanecer fuera del servidor web y del repositorio.
+Conserva una copia segura: sin ella los nuevos paquetes no podrán instalarse
+desde el panel de las versiones que confían en su clave pública. Usa
+`bin/firma-paquetes.php` para firmar y verificar cada paquete. La instalación
+desde el catálogo requiere publicar las firmas junto a los ZIP; esta operación
+no sube archivos al hosting automáticamente.
+
+Para generar una nueva distribución y sus paquetes, sigue el
+comando de [README.md](README.md#distribución-independiente) y prueba la versión
 antes de publicarla. Generar los ZIP no los sube automáticamente al hosting.
 La edición instalable mantiene su acceso sencillo en `/login` y no publica estas
 rutas de la web oficial.

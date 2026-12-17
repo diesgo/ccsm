@@ -71,6 +71,15 @@ foreach (Idioma::OPCIONES as $codigo => $nombre) {
             throw new RuntimeException('Falta el paquete descargable ' . $idiomaDescargable . ' en ' . $codigo);
         }
     }
+    foreach (['tickets', 'facturas', 'informes'] as $pluginDescargable) {
+        $rutaDescarga = '/descargas/plugins/GreenPower-CCSM-plugin-' . $pluginDescargable . '.zip';
+        if (!str_contains($html, $rutaDescarga . '"')
+            || !str_contains($html, $rutaDescarga . '.sha256"')
+            || !str_contains($html, $rutaDescarga . '.sig"')
+            || !str_contains($html, Idioma::escapar('web_plugin_' . $pluginDescargable))) {
+            throw new RuntimeException('Falta el plugin descargable ' . $pluginDescargable . ' en ' . $codigo);
+        }
+    }
     ob_start();
     (new Controller())->render('auth/demo', ['titulo' => Idioma::texto('demo_titulo')]);
     $html = ob_get_clean();

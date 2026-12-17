@@ -3,6 +3,12 @@
 return array (
   'web_inicio' => 'Start',
   'web_descargas' => 'Downloads',
+  'web_plugins' => 'Optionele plug-ins',
+  'web_plugins_intro' => 'Deze plug-ins breiden een compatibele CCSM-installatie uit en worden afzonderlijk geïnstalleerd. De factuurplug-in vereist de PHP-extensie mbstring.',
+  'web_plugin_facturas' => 'Facturen',
+  'web_plugin_informes' => 'Rapporten',
+  'web_plugin_tickets' => 'Bonnen',
+  'web_firma' => 'Handtekening downloaden',
   'web_probar' => 'Probeer de demo',
   'web_idiomas' => 'Taalpakketten',
   'web_idiomas_intro' => 'Voeg talen toe aan een compatibele installatie. Het basispakket is Spaans.',

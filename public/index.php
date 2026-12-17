@@ -236,6 +236,7 @@ $router->post('cuotas/actualizar', 'CuotaController@update');
 // Administración de comportamiento de caja
 $router->get('configuracion', 'ConfiguracionController@index');
 $router->post('configuracion/guardar', 'ConfiguracionController@guardar');
+$router->post('configuracion/instalar-plugin', 'ConfiguracionController@instalarPlugin');
 
 // 🌟 PURGADO DE ALMACÉN: Dejamos las 3 rutas únicas y definitivas de compras
 $router->get('compras', 'CompraController@index');         

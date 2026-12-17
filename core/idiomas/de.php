@@ -3,6 +3,12 @@
 return array (
   'web_inicio' => 'Startseite',
   'web_descargas' => 'Downloads',
+  'web_plugins' => 'Optionale Plugins',
+  'web_plugins_intro' => 'Diese Plugins erweitern eine kompatible CCSM-Installation und werden separat installiert. Das Rechnungs-Plugin benötigt die PHP-Erweiterung mbstring.',
+  'web_plugin_facturas' => 'Rechnungen',
+  'web_plugin_informes' => 'Berichte',
+  'web_plugin_tickets' => 'Belege',
+  'web_firma' => 'Signatur herunterladen',
   'web_probar' => 'Demo testen',
   'web_idiomas' => 'Sprachpakete',
   'web_idiomas_intro' => 'Füge einer kompatiblen Installation Sprachen hinzu. Das Basispaket ist auf Spanisch.',

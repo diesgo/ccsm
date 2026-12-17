@@ -3,6 +3,12 @@
 return array (
   'web_inicio' => 'Home',
   'web_descargas' => 'Downloads',
+  'web_plugins' => 'Optional plugins',
+  'web_plugins_intro' => 'These plugins extend a compatible CCSM installation and are installed separately. The invoices plugin requires the PHP mbstring extension.',
+  'web_plugin_facturas' => 'Invoices',
+  'web_plugin_informes' => 'Reports',
+  'web_plugin_tickets' => 'Tickets',
+  'web_firma' => 'Download signature',
   'web_probar' => 'Try the demo',
   'web_idiomas' => 'Language packs',
   'web_idiomas_intro' => 'Add languages to a compatible installation. The base package is in Spanish.',

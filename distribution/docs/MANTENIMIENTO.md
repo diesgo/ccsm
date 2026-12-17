@@ -52,11 +52,40 @@ no elimines las reglas de protección de `core/`. Si retiras un catálogo, las
 cuentas que lo tuvieran seleccionado volverán a español hasta que se instale
 otra vez.
 
+## Instalar o actualizar plugins desde el panel
+
+En la edición independiente, quienes tengan permiso para modificar
+Configuración pueden abrir **Configuración > Instalar o actualizar plugins**.
+Selecciona tickets, facturas o informes y elige el catálogo oficial, o sube
+el ZIP y su archivo `.sig` correspondiente. Solo se aceptan paquetes firmados
+por la clave pública incorporada a esta versión; los ZIP antiguos sin firma
+deben instalarse manualmente según los apartados siguientes.
+
+Esta función requiere las extensiones PHP `zip` y `sodium`, y que PHP pueda
+crear y escribir en `plugins/`. La descarga desde el catálogo requiere además
+acceso HTTPS saliente y `allow_url_fopen`. El archivo de firma se descarga
+junto al ZIP en la web oficial. Los límites de subida de PHP deben admitir el
+paquete. El plugin de facturas también requiere `mbstring`.
+
+Haz una copia de seguridad y comprueba la compatibilidad antes de actualizar:
+la firma confirma el origen y la integridad, pero no comprueba versiones ni
+evita instalar una versión anterior. Al actualizar, se conserva la carpeta
+anterior bajo `plugins/.respaldo-<plugin>-...`; mantiene las protecciones del
+plugin y no se elimina automáticamente. Para restaurarla, detén el servicio,
+haz una copia y cambia las carpetas mediante acceso de administración al
+servidor. No publiques los respaldos ni borres datos sin verificarlos.
+
+El permiso para modificar Configuración incluye instalar código PHP firmado
+con acceso a los datos del servidor: concédelo únicamente a personas de
+confianza. La firma solo protege mientras la clave privada del editor siga
+siendo secreta. La instalación manual sigue disponible si el hosting no
+permite escritura o no tiene las extensiones necesarias.
+
 ## Añadir o retirar el plugin de tickets
 
 La aplicación base nueva no incluye la impresión de tickets. El paquete de
 tickets solo es compatible con versiones que incluyan el soporte para este
-plugin; no incorpora todavía instalación desde el panel ni firma integrada.
+plugin. También puede instalarse manualmente:
 
 1. Haz una copia de seguridad y verifica la suma `.sha256` del paquete obtenido
    de una fuente de confianza. Una suma no demuestra su procedencia.
@@ -75,8 +104,8 @@ elimínalo. No borres otros controladores ni carpetas.
 ## Añadir o retirar el plugin de facturas
 
 La aplicación base nueva no incluye la generación de facturas PDF. El plugin
-requiere una versión de CCSM compatible y la extensión PHP `mbstring`. Aún no
-dispone de instalación desde el panel ni de verificación de firma integrada.
+requiere una versión de CCSM compatible y la extensión PHP `mbstring`.
+También puede instalarse manualmente:
 
 1. Haz una copia de seguridad y verifica la suma `.sha256` del paquete obtenido
    de una fuente de confianza. Una suma no demuestra su procedencia.
@@ -97,8 +126,7 @@ comprobar antes sus dependencias.
 ## Añadir o retirar el plugin de informes
 
 La aplicación base nueva no incluye informes de ventas y compras. El plugin
-requiere una versión de CCSM compatible y aún no dispone de instalación desde
-el panel ni de verificación de firma integrada.
+requiere una versión de CCSM compatible. También puede instalarse manualmente:
 
 1. Haz una copia de seguridad y verifica la suma `.sha256` del paquete obtenido
    de una fuente de confianza. Una suma no demuestra su procedencia.

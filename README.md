@@ -1,121 +1,136 @@
 # GreenPower CCSM
 
-GreenPower CCSM is an independently installable club-management application.
-The dbold.es portfolio and CCSM use separate application code, configuration,
-and databases.
+GreenPower CCSM es una aplicación de gestión de clubes que puede instalarse de
+forma independiente. El sitio dbold.es y CCSM utilizan código, configuración y
+bases de datos separados.
 
-## Local development
+## Desarrollo local
 
-1. Copy `config/config.example.php` to `config/config.php`.
-2. Set the local database connection and URL in `config/config.php`.
-3. Create an empty database for CCSM and import/install its schema.
-4. Keep uploads, sessions, logs, and `config/config.php` out of Git.
+1. Copia `config/config.example.php` como `config/config.php`.
+2. Configura la conexión a la base de datos local y la URL en `config/config.php`.
+3. Crea una base de datos vacía para CCSM e importa o instala su esquema.
+4. Mantén fuera de Git las subidas, sesiones, registros y `config/config.php`.
 
-## Hosting
+## Alojamiento
 
-For `ccsm.dbold.es`, configure the subdomain's document root to the CCSM
-application directory. Upload this repository's contents there and run
-`https://ccsm.dbold.es/install.php`. Configure a dedicated database and
-database user for CCSM; do not reuse dbold.es credentials or database.
+Para `ccsm.dbold.es`, configura la raíz documental del subdominio apuntando al
+directorio de la aplicación CCSM. Sube allí el contenido de este repositorio y
+ejecuta `https://ccsm.dbold.es/install.php`. Configura una base de datos y un
+usuario específicos para CCSM; no reutilices las credenciales ni la base de
+datos de dbold.es.
 
-See [DESPLIEGUE_PRODUCCION.md](./DESPLIEGUE_PRODUCCION.md) for the full
-installation and update procedure.
+Consulta [DESPLIEGUE_PRODUCCION.md](./DESPLIEGUE_PRODUCCION.md) para conocer el
+procedimiento completo de instalación y actualización.
 
-## Interface languages
+## Idiomas de la interfaz
 
-The source supports Spanish, English, Catalan, German and Dutch using local
-translations; no translation service is required. The standalone download starts
-in Spanish and includes only the Spanish catalog. The package builder also
-creates separate English, Catalan, German and Dutch language-pack ZIPs. Each
-account stores its language preference. Existing installations must apply
-`migracion_idioma_usuario.sql` before deploying the language selector.
+El código fuente admite español, inglés, catalán, alemán y neerlandés mediante
+traducciones locales; no necesita ningún servicio de traducción. La descarga
+independiente se inicia en español e incluye únicamente el catálogo en español.
+El generador de paquetes también crea archivos ZIP de idioma independientes
+para inglés, catalán, alemán y neerlandés. Cada cuenta guarda su preferencia de
+idioma. Las instalaciones existentes deben aplicar
+`migracion_idioma_usuario.sql` antes de desplegar el selector de idioma.
 
-Sign-in, navigation, member and product screens, the dispensary, category and
-variety management, tickets and invoices have local translations. Other sections
-and some server-side messages remain in Spanish. Names and other data entered by
-the club are not translated.
+El inicio de sesión, la navegación, las pantallas de socios y productos, el
+dispensario, la gestión de categorías y variedades, los tickets y las facturas
+cuentan con traducciones locales. Otras secciones y algunos mensajes del
+servidor permanecen en español. Los nombres y demás datos introducidos por el
+club no se traducen.
 
-The optional invoice plugin uses FPDF's built-in Windows-1252 font and requires the PHP mbstring
-extension. They report an error rather than corrupting unsupported characters
-(such as emoji or non-Latin scripts). The PDFs are not tagged for accessibility.
+El plugin opcional de facturas utiliza la fuente Windows-1252 integrada de FPDF
+y requiere la extensión PHP `mbstring`. Se muestra un error en lugar de
+corromper los caracteres no compatibles, como emojis o escrituras no latinas.
+Los PDF no están etiquetados para accesibilidad.
 
-## VS Code SFTP
+## SFTP en VS Code
 
-The optional `Natizyskunk.sftp` extension can upload this project over SFTP.
-Copy `.vscode/sftp.json.example` to `.vscode/sftp.json` and fill in the server,
-username, and remote application path from FileZilla. The example keeps
-upload-on-save disabled and excludes local configuration and runtime data.
-The extension prompts for the password if none is stored in its config.
+La extensión opcional `Natizyskunk.sftp` permite subir este proyecto mediante
+SFTP. Copia `.vscode/sftp.json.example` como `.vscode/sftp.json` y completa el
+servidor, el usuario y la ruta remota de la aplicación con los datos de
+FileZilla. El ejemplo mantiene desactivada la subida al guardar y excluye la
+configuración local y los datos de ejecución. La extensión solicita la
+contraseña si no está guardada en su configuración.
 
-## Standalone distribution
+## Distribución independiente
 
-To build a clean application edition with a minimal login, disabled
-demo/contact routes, a guided installer, and Spanish installation, usage, and
-maintenance manuals:
+Para crear una edición limpia de la aplicación con un inicio de sesión mínimo,
+las rutas de demo y contacto desactivadas, un instalador guiado y manuales de
+instalación, uso y mantenimiento en español:
 
 ```bash
-python3 bin/empaquetar.py --output /path/outside-the-repository/GreenPower-CCSM.zip
+python3 bin/empaquetar.py --output /ruta/fuera-del-repositorio/GreenPower-CCSM.zip
 ```
 
-Python 3.9+ is required only on the build machine. The builder uses an explicit
-runtime allowlist, generates neutral placeholder images, and never copies local
-configuration, uploads, sessions, demo data, development tools, or FTP settings.
-Alongside the Spanish-only application ZIP, it creates one optional language-pack
-ZIP per supported additional language and separate tickets, invoices and reports
-plugin ZIPs. The standalone application does not include those functions unless their
-plugins are installed. Existing installations retaining the legacy controllers
-keep those functions. See the bundled maintenance guide before adding or
-removing a plugin. It writes per-file manifests, build
-metadata for the application package, and external SHA-256 checksums.
-Use `--epoch SECONDS` (or `SOURCE_DATE_EPOCH`) for reproducible build timestamps.
-Source changes are included; `VERSION.json` identifies their payload hash and
-whether the source tree had uncommitted changes.
+Solo se necesita Python 3.9 o posterior en el equipo que genera los paquetes.
+El generador utiliza una lista explícita de archivos permitidos para la
+ejecución, crea imágenes de sustitución neutras y nunca copia configuración
+local, subidas, sesiones, datos de demostración, herramientas de desarrollo ni
+ajustes de FTP. Junto al ZIP de la aplicación, que solo incluye español, crea
+un ZIP opcional por cada idioma adicional compatible y ZIP independientes para
+los plugins de tickets, facturas e informes. La aplicación independiente no
+incluye esas funciones salvo que se instalen sus plugins. Las instalaciones
+existentes que conservan los controladores anteriores mantienen esas funciones.
+Consulta la guía de mantenimiento incluida antes de añadir o eliminar un plugin.
+El generador escribe manifiestos por archivo, metadatos de construcción para el
+paquete de la aplicación y sumas de comprobación SHA-256 externas.
+Utiliza `--epoch SEGUNDOS` (o `SOURCE_DATE_EPOCH`) para obtener marcas de tiempo
+de construcción reproducibles. Se incluyen los cambios del código fuente;
+`VERSION.json` identifica el hash del contenido y si el árbol de trabajo tenía
+cambios sin confirmar.
 
-The source also contains an experimental detached Ed25519 signing tool,
-`bin/firma-paquetes.php`, which requires the PHP sodium extension. It can
-generate a key pair, sign an archive, and verify a signature; run it without
-arguments for usage. Keep the private key in a directory accessible only to its
-owner (mode 0700), outside both
-the repository and the web document root, and maintain a secure backup.
-Signing is not yet integrated with the package builder or installation process:
-the application does not currently verify these signatures, and no trusted
-public key or signed-update mechanism has been configured.
+El código fuente también contiene una herramienta experimental de firma Ed25519
+separada, `bin/firma-paquetes.php`, que requiere la extensión PHP `sodium`.
+Puede generar un par de claves, firmar un archivo y verificar una firma; ejecútala
+sin argumentos para consultar su uso. Guarda la clave privada en un directorio
+accesible únicamente para su propietario (modo 0700), fuera del repositorio y
+de la raíz documental web, y conserva una copia de seguridad segura.
+La firma se genera por separado del generador de paquetes. La edición
+independiente verifica la firma de los plugins instalados desde Configuración
+con la clave pública incorporada; rechaza los paquetes sin firma válida.
+Consulta la [guía de mantenimiento](distribution/docs/MANTENIMIENTO.md) para
+conocer los requisitos, permisos y precauciones de instalación.
 
-On the official site, the public landing page is `/inicio`; sign-in (`/login`),
-demo (`/demo`) and language downloads (`/descargar`) are separate. The downloads
-page links to the four language ZIPs and their checksums in
-`public/descargas/idiomas/`. Publishing the language
-packs does not require replacing the application ZIP. When the application
-root is the document root, its `.htaccess` maps `/descargas/` to that directory;
-preserve any hosting-specific rules when updating it. For the upload and
-verification procedure, see [DESPLIEGUE_PRODUCCION.md](DESPLIEGUE_PRODUCCION.md#publicar-los-paquetes-de-idioma-de-la-web-oficial).
+En el sitio oficial, la portada pública está en `/inicio`; el inicio de sesión
+(`/login`), la demo (`/demo`) y las descargas (`/descargar`) están separados.
+La página de descargas enlaza los cuatro ZIP de idioma y sus sumas de
+comprobación en `public/descargas/idiomas/`, y los plugins opcionales de
+tickets, facturas e informes con sus firmas en `public/descargas/plugins/`.
+Publicar los paquetes de idioma
+no requiere sustituir el ZIP de la aplicación. Cuando la raíz de la aplicación
+es la raíz documental, su `.htaccess` dirige `/descargas/` a ese directorio;
+conserva las reglas específicas del alojamiento al actualizarlo. Consulta el
+[procedimiento de subida y verificación](DESPLIEGUE_PRODUCCION.md#publicar-los-paquetes-de-idioma-de-la-web-oficial).
 
-The public landing page uses its own stylesheet and demo screenshots in
-`public/css/sitio/`. The screenshots show only fictional demo data and the
-Spanish interface. Include that directory when deploying the official website;
-it is not part of the standalone package.
+La portada pública utiliza su propia hoja de estilos y capturas de la demo en
+`public/css/sitio/`. Las capturas muestran únicamente datos ficticios de
+demostración y la interfaz en español. Incluye ese directorio al desplegar el
+sitio oficial; no forma parte del paquete independiente.
 
-Only the archive receives `config/distribution.php`. Keep this marker on the
-installed application. Do not deploy the standalone ZIP over the official site.
-See [distribution/LEEME.md](distribution/LEEME.md) for the included documentation.
-The installer is progressive-enhancement HTML: with JavaScript it guides the
-user through environment, connection, account, and review; without JavaScript
-all sections remain usable in a single form. No external resources are loaded.
+Solo el archivo distribuido recibe `config/distribution.php`. Conserva este
+marcador en la aplicación instalada. No despliegues el ZIP independiente sobre
+el sitio oficial. Consulta [distribution/LEEME.md](distribution/LEEME.md) para
+ver la documentación incluida. El instalador es HTML con mejora progresiva: con
+JavaScript guía al usuario por el entorno, la conexión, la cuenta y la
+revisión; sin JavaScript todas las secciones siguen disponibles en un único
+formulario. No se cargan recursos externos.
 
-Distribution checks (the HTTP checks use isolated temporary MariaDB databases
-with the local development connection, never its business tables):
+Comprobaciones de la distribución (las pruebas HTTP utilizan bases de datos
+MariaDB temporales y aisladas con la conexión de desarrollo local, nunca sus
+tablas de negocio):
 
 ```bash
 python3 tests/distribucion_paquete.py
-python3 tests/distribucion_http.py --archive /path/to/GreenPower-CCSM.zip
+python3 tests/distribucion_http.py --archive /ruta/a/GreenPower-CCSM.zip
 python3 tests/distribucion_http.py --preview
 ```
 
-The last command prints a temporary installer URL and stays running until
-interrupted. With Playwright available on the test machine, run
-`node tests/instalador_browser.js http://127.0.0.1:PORT` against that URL.
-The same exported `testInstaller(page, base)` callback can run in a managed
-Playwright session. It checks validation, safe review, mobile layout, connection
-failure, and fallback with the enhancement script blocked. The PHP CLI server
-used by these tests does not validate Apache `.htaccess` behavior; verify that
-separately on the target hosting before using real data.
+El último comando muestra una URL temporal del instalador y permanece en
+ejecución hasta que se interrumpe. Si Playwright está disponible en el equipo
+de pruebas, ejecuta `node tests/instalador_browser.js http://127.0.0.1:PORT`
+contra esa URL. La misma función exportada `testInstaller(page, base)` puede
+ejecutarse en una sesión de Playwright gestionada. Comprueba la validación, la
+revisión segura, la disposición móvil, los fallos de conexión y la alternativa
+con el script de mejora bloqueado. El servidor CLI de PHP utilizado por estas
+pruebas no valida el comportamiento de `.htaccess` en Apache; compruébalo por
+separado en el alojamiento de destino antes de utilizar datos reales.

@@ -3,6 +3,12 @@
 return array (
   'web_inicio' => 'Inici',
   'web_descargas' => 'Descàrregues',
+  'web_plugins' => 'Complements opcionals',
+  'web_plugins_intro' => 'Aquests complements amplien una instal·lació compatible de CCSM i s’instal·len per separat. El complement de factures requereix l’extensió PHP mbstring.',
+  'web_plugin_facturas' => 'Factures',
+  'web_plugin_informes' => 'Informes',
+  'web_plugin_tickets' => 'Tiquets',
+  'web_firma' => 'Descarrega la signatura',
   'web_probar' => 'Prova la demo',
   'web_idiomas' => 'Paquets d’idioma',
   'web_idiomas_intro' => 'Afegeix idiomes a una instal·lació compatible. El paquet base és en castellà.',

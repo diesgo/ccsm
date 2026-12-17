@@ -12,7 +12,7 @@ class SitioController extends Controller
     public function descargas()
     {
         $this->render('sitio/descargas', [
-            'titulo' => Idioma::texto('web_idiomas') . ' - GreenPower'
+            'titulo' => Idioma::texto('web_descargas') . ' - GreenPower'
         ]);
     }
 }

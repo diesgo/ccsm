@@ -1,7 +1,7 @@
 <?php
 require __DIR__ . '/../config/config.php';
 require __DIR__ . '/../config/database.php';
-require __DIR__ . '/../src/Models/Compra.php';
+require __DIR__ . '/../plugins/compras/Compra.php';
 
 function verificarCompra($condicion, string $mensaje): void
 {

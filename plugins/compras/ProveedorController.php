@@ -2,9 +2,20 @@
 // /src/Controllers/ProveedorController.php
 
 require_once ROOT_PATH . '/core/Controller.php';
-require_once ROOT_PATH . '/src/Models/Proveedor.php';
+foreach (['Proveedor.php', 'vistas/proveedores/index.php', 'vistas/proveedores/edit.php'] as $archivo) {
+    if (!is_file(__DIR__ . '/' . $archivo)) {
+        error_log('Plugin de compras incompleto: falta ' . $archivo . '.');
+        http_response_code(503);
+        exit('El plugin de compras está incompleto. Contacta con el administrador.');
+    }
+}
+require_once __DIR__ . '/Proveedor.php';
 
 class ProveedorController extends Controller {
+
+    protected function viewPath($view) {
+        return __DIR__ . '/vistas/' . $view . '.php';
+    }
 
     // Listar todos los proveedores
     public function index() {

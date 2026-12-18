@@ -1,5 +1,5 @@
 <?php
-require __DIR__ . '/../src/Models/Compra.php';
+require __DIR__ . '/../plugins/compras/Compra.php';
 
 $fila = ['producto_id' => '1', 'pcm' => '0.33', 'unidades' => '1.25', 'iva' => '21', 'pvp_nuevo' => ''];
 $lineas = Compra::validarLineas([$fila]);

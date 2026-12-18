@@ -23,7 +23,7 @@
             <h2 id="descargas-plugins" class="h4 fw-bold"><?php echo Idioma::escapar('web_plugins'); ?></h2>
             <p class="text-muted"><?php echo Idioma::escapar('web_plugins_intro'); ?></p>
             <ul class="list-unstyled mb-0">
-                <?php foreach (['tickets' => 'web_plugin_tickets', 'facturas' => 'web_plugin_facturas', 'informes' => 'web_plugin_informes'] as $codigoPlugin => $nombrePlugin): ?>
+                <?php foreach (['tickets' => 'web_plugin_tickets', 'facturas' => 'web_plugin_facturas', 'informes' => 'web_plugin_informes', 'compras' => 'web_plugin_compras'] as $codigoPlugin => $nombrePlugin): ?>
                     <?php $archivoPlugin = 'GreenPower-CCSM-plugin-' . $codigoPlugin . '.zip'; ?>
                     <li class="d-flex flex-wrap align-items-center gap-2 py-2 border-bottom">
                         <span class="fw-semibold"><?php echo Idioma::escapar($nombrePlugin); ?></span>

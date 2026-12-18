@@ -29,7 +29,7 @@ if (!mkdir($raiz, 0700)) {
 }
 try {
     $paquetes = dirname(__DIR__) . '/public/descargas/plugins/';
-    foreach (InstaladorPlugins::nombres() as $plugin) {
+    foreach (['tickets', 'facturas', 'informes'] as $plugin) {
         $zip = $paquetes . 'GreenPower-CCSM-plugin-' . $plugin . '.zip';
         $firma = file_get_contents($zip . '.sig');
         comprobarPlugin($firma !== false, 'Falta la firma de ' . $plugin);
@@ -64,6 +64,37 @@ try {
     }
 
     $claves = FirmaPaquetes::generarClaves();
+    comprobarPlugin(in_array('compras', InstaladorPlugins::nombres(), true), 'Falta el plugin de compras.');
+    $compras = $raiz . '/compras.zip';
+    $archivo = new ZipArchive();
+    comprobarPlugin($archivo->open($compras, ZipArchive::CREATE) === true, 'No se pudo preparar el paquete de compras.');
+    $archivosCompras = [
+        '.htaccess', 'CompraController.php', 'ProveedorController.php', 'Compra.php', 'Proveedor.php',
+        'vistas/compras/index.php', 'vistas/compras/crear.php',
+        'vistas/proveedores/index.php', 'vistas/proveedores/edit.php',
+    ];
+    foreach ($archivosCompras as $nombre) {
+        comprobarPlugin($archivo->addFile(dirname(__DIR__) . '/plugins/compras/' . $nombre, 'plugins/compras/' . $nombre),
+            'No se pudo añadir un archivo de compras.');
+    }
+    $archivo->close();
+    $firmaCompras = FirmaPaquetes::firmar($compras, $claves['privada']);
+    InstaladorPlugins::instalar($raiz, 'compras', $compras, $firmaCompras, $claves['publica']);
+    comprobarPlugin(is_file($raiz . '/plugins/compras/ProveedorController.php'), 'No se instaló compras y proveedores.');
+    $incompleto = $raiz . '/compras-incompleto.zip';
+    $archivo = new ZipArchive();
+    comprobarPlugin($archivo->open($incompleto, ZipArchive::CREATE) === true, 'No se pudo preparar el paquete incompleto.');
+    foreach (['.htaccess', 'CompraController.php'] as $nombre) {
+        $archivo->addFile(dirname(__DIR__) . '/plugins/compras/' . $nombre, 'plugins/compras/' . $nombre);
+    }
+    $archivo->close();
+    try {
+        InstaladorPlugins::instalar($raiz, 'compras', $incompleto, FirmaPaquetes::firmar($incompleto, $claves['privada']), $claves['publica']);
+        throw new RuntimeException('Se aceptó un paquete de compras incompleto.');
+    } catch (RuntimeException $error) {
+        comprobarPlugin(strpos($error->getMessage(), 'paquete de compras está incompleto') !== false, 'Error inesperado para compras incompleto.');
+        comprobarPlugin(is_file($raiz . '/plugins/compras/ProveedorController.php'), 'El paquete incompleto modificó el plugin.');
+    }
     $malicioso = $raiz . '/malicioso.zip';
     $archivo = new ZipArchive();
     comprobarPlugin($archivo->open($malicioso, ZipArchive::CREATE) === true, 'No se pudo preparar el ZIP de prueba.');

@@ -49,6 +49,9 @@ class PackageTests(unittest.TestCase):
                 self.assertNotIn("src/Models/Informe.php", names)
                 self.assertNotIn("src/Views/informes/index.php", names)
                 self.assertFalse(any(name.startswith("plugins/informes/") for name in names))
+                self.assertNotIn("src/Controllers/CompraController.php", names)
+                self.assertNotIn("src/Controllers/ProveedorController.php", names)
+                self.assertFalse(any(name.startswith("plugins/compras/") for name in names))
                 self.assertNotIn("src/Views/auth/demo.php", names)
                 self.assertFalse(any(name.startswith("src/Views/sitio/") for name in names))
                 self.assertFalse(any(name.startswith("public/css/sitio/") for name in names))
@@ -130,6 +133,36 @@ class PackageTests(unittest.TestCase):
                     self.assertEqual(hashlib.sha256(archive.read(name)).hexdigest(), digest)
             again = builder.build_reports_plugin(directory / "again.zip", 1780272000)
             self.assertEqual(target.read_bytes(), again.read_bytes())
+
+    def test_optional_purchases_plugin(self):
+        with tempfile.TemporaryDirectory(prefix="ccsm_purchases_test_") as temporary:
+            directory = pathlib.Path(temporary)
+            target = builder.build_purchases_plugin(directory / "compras.zip", 1780272000)
+            with zipfile.ZipFile(target) as archive:
+                self.assertIsNone(archive.testzip())
+                names = {name for name in archive.namelist() if not name.endswith("/")}
+                self.assertEqual(names, {
+                    "plugins/compras/.htaccess", "plugins/compras/CompraController.php",
+                    "plugins/compras/ProveedorController.php", "plugins/compras/Compra.php",
+                    "plugins/compras/Proveedor.php", "plugins/compras/vistas/compras/index.php",
+                    "plugins/compras/vistas/compras/crear.php",
+                    "plugins/compras/vistas/proveedores/index.php",
+                    "plugins/compras/vistas/proveedores/edit.php", "LEEME.txt", "MANIFEST.sha256",
+                })
+                for line in archive.read("MANIFEST.sha256").decode().splitlines():
+                    digest, name = line.split("  ", 1)
+                    self.assertEqual(hashlib.sha256(archive.read(name)).hexdigest(), digest)
+            again = builder.build_purchases_plugin(directory / "again.zip", 1780272000)
+            self.assertEqual(target.read_bytes(), again.read_bytes())
+            view = (ROOT / "src/Views/sitio/descargas.php").read_text()
+            self.assertIn("'compras' => 'web_plugin_compras'", view)
+            for language, label in {
+                "es": "Compras y proveedores", "en": "Purchases and suppliers",
+                "ca": "Compres i proveïdors", "de": "Einkauf und Lieferanten",
+                "nl": "Inkoop en leveranciers",
+            }.items():
+                catalog = (ROOT / f"core/idiomas/{language}.php").read_text()
+                self.assertIn(f"'web_plugin_compras' => '{label}'", catalog)
 
     def test_optional_language_packs(self):
         with tempfile.TemporaryDirectory(prefix="ccsm_language_test_") as temporary:

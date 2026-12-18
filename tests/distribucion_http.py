@@ -231,16 +231,39 @@ def run(prefix, archive_path=None):
             assert status == 200 and 'lang="es"' in third_markup and "Administración" in third_markup
             status, markup, _ = get("/idioma", {"idioma_csrf": language_token, "idioma": "es", "retorno": prefix + "/"})
             assert status == 200 and "Administración" in markup
+            for path in ("/compras", "/compras/crear", "/proveedores"):
+                assert get(path)[0] == 404, path
+            assert f'href="{prefix}/compras"' not in get("/")[1]
+            assert f'href="{prefix}/proveedores"' not in get("/")[1]
+            assert get("/compras/guardar", {})[0] == 404
+            purchases_pack = builder.build_purchases_plugin(app.parent / "compras.zip", 1780272000)
+            with zipfile.ZipFile(purchases_pack) as purchases_archive:
+                for name in purchases_archive.namelist():
+                    if name.startswith("plugins/compras/") and not name.endswith("/"):
+                        destination = app / name
+                        destination.parent.mkdir(parents=True, exist_ok=True)
+                        destination.write_bytes(purchases_archive.read(name))
+            assert f'href="{prefix}/compras"' in get("/")[1]
+            assert f'href="{prefix}/proveedores"' in get("/")[1]
+            assert get("/proveedores")[0] == 200
             for path, expected in (("/compras/crear", "Registrar"), ("/dispensario", "socios"),
                                    ("/usuarios/nuevo", "Heredar")):
                 status, markup, _ = get(path)
                 assert status == 200 and expected.lower() in markup.lower(), path
                 assert "Uso de la demo y sugerencias" not in markup
+            missing_model = app / "plugins/compras/Compra.php"
+            model_contents = missing_model.read_bytes()
+            missing_model.unlink()
+            status, error, _ = get("/compras")
+            assert status == 503 and "plugin de compras está incompleto" in error
+            missing_model.write_bytes(model_contents)
+            assert get("/compras")[0] == 200
             local_php(f"""$db = Database::conectarServidor(); $db->exec("USE `{database}`");
                 $db->exec("INSERT INTO cuotas (id_cuota, nombre_cuota, importe) VALUES (1, 'Prueba', 0)");
                 $db->exec("INSERT INTO categorias (id_categoria, categoria) VALUES (1, 'Prueba')");
                 $db->exec("INSERT INTO productos (id_producto, producto, categoria_id, pvp)
                     VALUES (1, 'Producto ficticio', 1, 5)");
+                $db->exec("INSERT INTO proveedores (id_proveedor, proveedor) VALUES (1, 'Proveedor ficticio')");
                 $db->exec("INSERT INTO socios (id_socio, nombre, apellidos, cuota_id, saldo)
                     VALUES (1, 'Socio', 'Ficticio', 1, 10)");
                 $db->exec("INSERT INTO ventas (id_venta, socio_id, producto_id, cantidad, total)
@@ -250,6 +273,34 @@ def run(prefix, archive_path=None):
                 $db->exec("INSERT INTO users (nombre, email, username, password, perfil_id, activo)
                     SELECT 'Operador', 'operador@example.invalid', 'operador', password, 2, 1 FROM users
                     WHERE username = 'admin-instalado'");""")
+            status, form, _ = get("/compras/crear")
+            token_compra = re.search(r'name="csrf" value="([^"]+)"', form)[1]
+            purchase = {
+                "csrf": token_compra, "proveedor_id": "1", "cantidad_lineas": "1",
+                "lineas[0][producto_id]": "1", "lineas[0][pcm]": "2",
+                "lineas[0][unidades]": "3", "lineas[0][iva]": "21",
+                "lineas[0][pvp_nuevo]": "",
+            }
+            status, history, url = get("/compras/guardar", purchase)
+            assert status == 200 and url.endswith("/compras") and "Proveedor ficticio" in history
+            plugin_dir = app / "plugins/compras"
+            held_plugin = app.parent / "compras-retirado"
+            plugin_dir.rename(held_plugin)
+            assert get("/compras")[0] == 404 and get("/proveedores")[0] == 404
+            assert local_php(f"""$db = Database::conectarServidor(); $db->exec("USE `{database}`");
+                echo $db->query("SELECT COUNT(*) FROM compras WHERE proveedor_id = 1")->fetchColumn();""") == "1"
+            assert float(local_php(f"""$db = Database::conectarServidor(); $db->exec("USE `{database}`");
+                echo $db->query("SELECT dispensario FROM productos WHERE id_producto = 1")->fetchColumn();""")) == 3
+            legacy_purchase = app / "src/Controllers/CompraController.php"
+            legacy_supplier = app / "src/Controllers/ProveedorController.php"
+            legacy_purchase.write_text("<?php class CompraController { public function index() { echo 'Compra anterior'; } }")
+            legacy_supplier.write_text("<?php class ProveedorController { public function index() { echo 'Proveedor anterior'; } }")
+            assert "Compra anterior" in get("/compras")[1]
+            assert "Proveedor anterior" in get("/proveedores")[1]
+            legacy_purchase.unlink()
+            legacy_supplier.unlink()
+            held_plugin.rename(plugin_dir)
+            assert "Proveedor ficticio" in get("/compras")[1]
             assert get("/dispensario/ticket?id=1")[0] == 404
             assert "/dispensario/ticket?id=" not in get("/dispensario")[1]
             assert 'name="imprimir_ticket_termico"' not in get("/configuracion")[1]
@@ -334,7 +385,11 @@ def run(prefix, archive_path=None):
             for kind in ("ventas", "compras", "productos", "socios"):
                 status, markup, _ = get("/informes?tipo=" + kind)
                 assert status == 200 and "Informes" in markup and "Fatal error" not in markup
-                assert ("No hay operaciones" if kind == "compras" else "Producto ficticio" if kind != "socios" else "Socio Ficticio") in markup
+                assert ("Proveedor ficticio" if kind == "compras" else "Producto ficticio" if kind != "socios" else "Socio Ficticio") in markup
+            plugin_dir.rename(held_plugin)
+            assert "Proveedor ficticio" in get("/informes?tipo=compras")[1]
+            assert get("/compras")[0] == 404
+            held_plugin.rename(plugin_dir)
             assert "Producto ficticio" in get("/informes?tipo=ventas")[1]
             assert get("/informes?desde=2026-02-30")[0] == 400
             assert "No hay operaciones" in get("/informes?tipo=ventas&desde=2000-01-01&hasta=2000-01-01")[1]

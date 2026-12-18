@@ -1,6 +1,7 @@
 <?php
 
 require_once __DIR__ . '/PluginInformes.php';
+require_once __DIR__ . '/PluginCompras.php';
 
 class Permissions
 {
@@ -242,6 +243,9 @@ class Permissions
         foreach ($definitions as $name => $items) {
             $visible = [];
             foreach ($items as $item) {
+                if (in_array($item['url'], ['/compras', '/proveedores'], true) && !PluginCompras::disponible()) {
+                    continue;
+                }
                 if ($item['url'] === '/informes' && !PluginInformes::disponible()) {
                     continue;
                 }

@@ -12,6 +12,7 @@ class InstaladorPlugins
         'tickets' => 'TicketController.php',
         'facturas' => 'FacturaController.php',
         'informes' => 'InformeController.php',
+        'compras' => 'CompraController.php',
     ];
 
     public static function nombres(): array
@@ -125,6 +126,15 @@ class InstaladorPlugins
             }
             if ($plugin === 'informes' && (!isset($archivos[$prefijo . 'Informe.php']) || !isset($archivos[$prefijo . 'index.php']))) {
                 throw new RuntimeException('El paquete de informes está incompleto.');
+            }
+            if ($plugin === 'compras') {
+                foreach (['Compra.php', 'Proveedor.php', 'ProveedorController.php',
+                    'vistas/compras/index.php', 'vistas/compras/crear.php',
+                    'vistas/proveedores/index.php', 'vistas/proveedores/edit.php'] as $archivo) {
+                    if (!isset($archivos[$prefijo . $archivo])) {
+                        throw new RuntimeException('El paquete de compras está incompleto.');
+                    }
+                }
             }
             self::publicar($raiz, $plugin, $zip, $archivos, $prefijo);
         } finally {

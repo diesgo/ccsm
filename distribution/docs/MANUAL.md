@@ -29,7 +29,7 @@ La cabecera permite pasar de Dispensario a Administración según tus permisos,
 y salir. Administración agrupa tareas en:
 
 - **Club:** Socios y Cuotas.
-- **Compras:** Compras y Proveedores.
+- **Compras:** Compras y Proveedores, si está instalado el plugin.
 - **Inventario:** Productos, Categorías y Variedades.
 - **Control:** Personal, Roles, Configuración e Informes si está instalado el plugin.
 
@@ -44,10 +44,10 @@ Antes de atender operaciones reales, el Administrador Maestro debe:
 2. Crear o revisar cuotas antes de asignarlas a socios.
 3. Dar de alta categorías y su medida: gramos o unidades.
 4. Crear las variedades necesarias.
-5. Registrar proveedores.
+5. Si está instalado el plugin de compras, registrar proveedores.
 6. Crear productos con categoría, PVP, visibilidad y, si se conoce, precio de
    compra. No dupliques el mismo producto por cada proveedor.
-7. Registrar las existencias mediante compras o indicar el stock inicial en
+7. Registrar las existencias mediante compras, si está instalado el plugin, o indicar el stock inicial en
    la ficha. No hagas ambas cosas para las mismas existencias.
 8. Crear cuentas personales y limitar sus permisos.
 9. Dar de alta socios activos, sin cargar saldos dos veces.
@@ -103,6 +103,10 @@ los informes usan las relaciones actuales del catálogo. Evita correcciones
 manuales de stock sin documentar externamente el motivo.
 
 ## 5. Proveedores y compras
+
+Esta sección requiere el plugin opcional de compras y proveedores. Sin él,
+puedes modificar las existencias desde la ficha del producto, pero ese ajuste
+no registra una compra ni genera el mismo movimiento de stock.
 
 ### Proveedores
 

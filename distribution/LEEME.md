@@ -22,6 +22,8 @@ Dispensario según tus permisos.
 La aplicación recién instalada está en español. Los paquetes de idioma
 opcionales se distribuyen por separado; consulta
 [Mantenimiento](docs/MANTENIMIENTO.md) para añadirlos después.
+Compras y proveedores, tickets, facturas e informes son plugins opcionales;
+consulta la misma guía antes de instalarlos.
 
 ## Documentación incluida
 

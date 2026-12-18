@@ -68,10 +68,11 @@ ejecución, crea imágenes de sustitución neutras y nunca copia configuración
 local, subidas, sesiones, datos de demostración, herramientas de desarrollo ni
 ajustes de FTP. Junto al ZIP de la aplicación, que solo incluye español, crea
 un ZIP opcional por cada idioma adicional compatible y ZIP independientes para
-los plugins de tickets, facturas e informes. La aplicación independiente no
+los plugins de tickets, facturas, informes y compras con proveedores. La aplicación independiente no
 incluye esas funciones salvo que se instalen sus plugins. Las instalaciones
 existentes que conservan los controladores anteriores mantienen esas funciones.
 Consulta la guía de mantenimiento incluida antes de añadir o eliminar un plugin.
+El catálogo de compras necesita que se publique antes el paquete firmado.
 El generador escribe manifiestos por archivo, metadatos de construcción para el
 paquete de la aplicación y sumas de comprobación SHA-256 externas.
 Utiliza `--epoch SEGUNDOS` (o `SOURCE_DATE_EPOCH`) para obtener marcas de tiempo

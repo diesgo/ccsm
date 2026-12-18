@@ -35,6 +35,7 @@ $pluginsDistribucion = $pluginsDistribucion ?? false;
                         <option value="tickets">Tickets</option>
                         <option value="facturas">Facturas</option>
                         <option value="informes">Informes</option>
+                        <option value="compras">Compras y proveedores</option>
                     </select>
                 </div>
                 <p class="mb-2">Para instalar desde el catálogo oficial:</p>

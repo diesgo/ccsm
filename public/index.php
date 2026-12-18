@@ -65,6 +65,7 @@ require_once dirname(__DIR__) . '/core/Router.php';
 require_once dirname(__DIR__) . '/core/PluginTickets.php';
 require_once dirname(__DIR__) . '/core/PluginFacturas.php';
 require_once dirname(__DIR__) . '/core/PluginInformes.php';
+require_once dirname(__DIR__) . '/core/PluginCompras.php';
 
 if (Demo::activa()) {
     try {
@@ -219,11 +220,31 @@ $router->post('variedades/guardar', 'VariedadController@store');
 $router->get('variedades/editar', 'VariedadController@edit');
 $router->post('variedades/actualizar', 'VariedadController@update');
 
-// Módulo de Proveedores
-$router->get('proveedores', 'ProveedorController@index');
-$router->post('proveedores/guardar', 'ProveedorController@store');
-$router->get('proveedores/editar', 'ProveedorController@edit');
-$router->post('proveedores/actualizar', 'ProveedorController@update');
+// Módulo opcional de compras y proveedores
+if (PluginCompras::disponible()) {
+    $rutasCompras = [
+        ['get', 'proveedores', 'Proveedor', 'index'],
+        ['post', 'proveedores/guardar', 'Proveedor', 'store'],
+        ['get', 'proveedores/editar', 'Proveedor', 'edit'],
+        ['post', 'proveedores/actualizar', 'Proveedor', 'update'],
+        ['get', 'compras', 'Compra', 'index'],
+        ['get', 'compras/crear', 'Compra', 'crear'],
+        ['post', 'compras/guardar', 'Compra', 'guardar'],
+    ];
+    foreach ($rutasCompras as [$metodo, $ruta, $nombre, $accion]) {
+        $controlador = PluginCompras::controlador($nombre);
+        $router->$metodo($ruta, static function () use ($controlador, $nombre, $accion) {
+            if (!is_file($controlador)) {
+                error_log('Plugin de compras incompleto: falta ' . $nombre . 'Controller.php.');
+                http_response_code(503);
+                exit('El plugin de compras está incompleto. Contacta con el administrador.');
+            }
+            require_once $controlador;
+            $clase = $nombre . 'Controller';
+            (new $clase())->$accion();
+        });
+    }
+}
 
 // Módulo Administrativo de Cuotas (CRUD) - EXCLUSIVO SUPERVISIÓN
 $router->get('cuotas', 'CuotaController@index');
@@ -237,11 +258,6 @@ $router->post('cuotas/actualizar', 'CuotaController@update');
 $router->get('configuracion', 'ConfiguracionController@index');
 $router->post('configuracion/guardar', 'ConfiguracionController@guardar');
 $router->post('configuracion/instalar-plugin', 'ConfiguracionController@instalarPlugin');
-
-// 🌟 PURGADO DE ALMACÉN: Dejamos las 3 rutas únicas y definitivas de compras
-$router->get('compras', 'CompraController@index');         
-$router->get('compras/crear', 'CompraController@crear');   
-$router->post('compras/guardar', 'CompraController@guardar'); 
 
 // 🌟 CAPTURA ESTÁNDAR PARA ENTORNO LOCAL
 $url = $_GET['url'] ?? '';

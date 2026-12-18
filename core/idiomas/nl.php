@@ -8,6 +8,7 @@ return array (
   'web_plugin_facturas' => 'Facturen',
   'web_plugin_informes' => 'Rapporten',
   'web_plugin_tickets' => 'Bonnen',
+  'web_plugin_compras' => 'Inkoop en leveranciers',
   'web_firma' => 'Handtekening downloaden',
   'web_probar' => 'Probeer de demo',
   'web_idiomas' => 'Taalpakketten',

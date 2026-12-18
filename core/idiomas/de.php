@@ -8,6 +8,7 @@ return array (
   'web_plugin_facturas' => 'Rechnungen',
   'web_plugin_informes' => 'Berichte',
   'web_plugin_tickets' => 'Belege',
+  'web_plugin_compras' => 'Einkauf und Lieferanten',
   'web_firma' => 'Signatur herunterladen',
   'web_probar' => 'Demo testen',
   'web_idiomas' => 'Sprachpakete',

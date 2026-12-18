@@ -8,6 +8,7 @@ return array (
   'web_plugin_facturas' => 'Factures',
   'web_plugin_informes' => 'Informes',
   'web_plugin_tickets' => 'Tiquets',
+  'web_plugin_compras' => 'Compres i proveïdors',
   'web_firma' => 'Descarrega la signatura',
   'web_probar' => 'Prova la demo',
   'web_idiomas' => 'Paquets d’idioma',

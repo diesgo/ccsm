@@ -335,6 +335,34 @@ def build_reports_plugin(output, epoch):
     return write_archive(output, entries, epoch, ("plugins/", "plugins/informes/"))
 
 
+def build_purchases_plugin(output, epoch):
+    files = (
+        "plugins/compras/.htaccess", "plugins/compras/CompraController.php",
+        "plugins/compras/ProveedorController.php", "plugins/compras/Compra.php",
+        "plugins/compras/Proveedor.php", "plugins/compras/vistas/compras/index.php",
+        "plugins/compras/vistas/compras/crear.php", "plugins/compras/vistas/proveedores/index.php",
+        "plugins/compras/vistas/proveedores/edit.php",
+    )
+    entries = {name: read_source(name) for name in files}
+    entries["LEEME.txt"] = (
+        "GreenPower CCSM: plugin de compras y proveedores\n\n"
+        "Para la versión de CCSM que admite este plugin. Haz una copia de seguridad.\n"
+        "Extrae el ZIP en tu ordenador y sube por FTP/SFTP la carpeta plugins/compras\n"
+        "con todos sus archivos, incluido .htaccess, a la raíz de la aplicación.\n"
+        "No sustituye ni elimina datos de compras, proveedores o inventario.\n"
+        "El catálogo publica el ZIP, su suma SHA-256 y su firma Ed25519. La suma\n"
+        "detecta cambios, pero solo la firma acredita que el paquete es oficial.\n"
+    ).encode()
+    entries["MANIFEST.sha256"] = "".join(
+        f"{hashlib.sha256(data).hexdigest()}  {name}\n"
+        for name, data in sorted(entries.items())
+    ).encode()
+    return write_archive(output, entries, epoch, (
+        "plugins/", "plugins/compras/", "plugins/compras/vistas/",
+        "plugins/compras/vistas/compras/", "plugins/compras/vistas/proveedores/",
+    ))
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", required=True, type=pathlib.Path)
@@ -349,3 +377,4 @@ if __name__ == "__main__":
     print(build_ticket_plugin(args.output.with_name(f"{args.output.stem}-plugin-tickets.zip"), args.epoch))
     print(build_invoice_plugin(args.output.with_name(f"{args.output.stem}-plugin-facturas.zip"), args.epoch))
     print(build_reports_plugin(args.output.with_name(f"{args.output.stem}-plugin-informes.zip"), args.epoch))
+    print(build_purchases_plugin(args.output.with_name(f"{args.output.stem}-plugin-compras.zip"), args.epoch))

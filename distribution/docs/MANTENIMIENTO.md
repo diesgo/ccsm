@@ -56,7 +56,7 @@ otra vez.
 
 En la edición independiente, quienes tengan permiso para modificar
 Configuración pueden abrir **Configuración > Instalar o actualizar plugins**.
-Selecciona tickets, facturas o informes y elige el catálogo oficial, o sube
+Selecciona tickets, facturas, informes o compras y elige el catálogo oficial, o sube
 el ZIP y su archivo `.sig` correspondiente. Solo se aceptan paquetes firmados
 por la clave pública incorporada a esta versión; los ZIP antiguos sin firma
 deben instalarse manualmente según los apartados siguientes.
@@ -80,6 +80,20 @@ con acceso a los datos del servidor: concédelo únicamente a personas de
 confianza. La firma solo protege mientras la clave privada del editor siga
 siendo secreta. La instalación manual sigue disponible si el hosting no
 permite escritura o no tiene las extensiones necesarias.
+
+## Añadir o retirar el plugin de compras y proveedores
+
+El plugin necesita una versión de CCSM compatible. Para instalarlo manualmente,
+extrae el paquete y sube por FTP/SFTP la carpeta `plugins/compras/` completa,
+incluido `.htaccess`. El catálogo requiere que se haya publicado previamente
+el paquete firmado correspondiente.
+
+Al retirarlo, conserva las tablas y los datos de compras, proveedores,
+albaranes y movimientos. Los informes pueden seguir consultando el historial.
+Sin el plugin, las existencias pueden modificarse en la ficha del producto,
+pero ese ajuste no registra una compra ni su movimiento de stock. En una
+instalación antigua, los controladores anteriores pueden mantener disponible
+la función: revísalos antes de retirarlos y conserva una copia.
 
 ## Añadir o retirar el plugin de tickets
 

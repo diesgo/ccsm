@@ -46,6 +46,11 @@ assert status == 200
 assert "no incluyen la aplicación" in downloads
 for language in ("en", "ca", "de", "nl"):
     assert f"GreenPower-CCSM-{language}.zip" in downloads
+for plugin in ("tickets", "facturas", "informes", "compras", "alertas_cuotas",
+               "control_inventario", "auditoria", "copias_seguridad"):
+    path = f"/descargas/plugins/GreenPower-CCSM-plugin-{plugin}.zip"
+    for suffix in ("", ".sha256", ".sig"):
+        assert f'href="{path}{suffix}"' in downloads
 
 status, demo, _ = request("/demo")
 assert status == 200 and 'name="demo_nombre"' in demo and 'name="username"' not in demo

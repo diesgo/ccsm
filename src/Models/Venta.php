@@ -1,6 +1,8 @@
 <?php
 // /src/Models/Venta.php
 
+require_once dirname(__DIR__, 2) . '/core/Auditoria.php';
+
 class Venta
 {
 
@@ -68,7 +70,14 @@ class Venta
     {
         try {
             $db = Database::getConnection();
+            Auditoria::asegurarTransaccional($db, ['socios', 'productos', 'ventas']);
             $db->beginTransaction();
+            $productoAnterior = null;
+            $socioAnterior = null;
+            if (Auditoria::activada()) {
+                $productoAnterior = Auditoria::instantanea($db, 'productos', (int) $idProducto);
+                $socioAnterior = Auditoria::instantanea($db, 'socios', (int) $idSocio);
+            }
 
             $stmtProd = $db->prepare("SELECT pvp, dispensario FROM productos WHERE id_producto = :id LIMIT 1");
             $stmtProd->execute(['id' => $idProducto]);
@@ -107,6 +116,13 @@ class Venta
                 'total'       => $total
             ]);
 
+            if (Auditoria::activada()) {
+                $usuario = Auditoria::usuarioActual();
+                Auditoria::registrar($db, $usuario, 'modificacion', 'socios', (int) $idSocio,
+                    $socioAnterior, Auditoria::instantanea($db, 'socios', (int) $idSocio));
+                Auditoria::registrar($db, $usuario, 'modificacion', 'productos', (int) $idProducto,
+                    $productoAnterior, Auditoria::instantanea($db, 'productos', (int) $idProducto));
+            }
             $db->commit();
             return true;
         } catch (PDOException $e) {
@@ -114,6 +130,12 @@ class Venta
                 $db->rollBack();
             }
             return "Fallo crítico en MariaDB: " . $e->getMessage();
+        } catch (RuntimeException $e) {
+            if (isset($db) && $db->inTransaction()) {
+                $db->rollBack();
+            }
+            error_log('No se pudo auditar la dispensación (código ' . $e->getCode() . ').');
+            return 'No se ha guardado la dispensación. Consulta el registro del servidor.';
         }
     }
 
@@ -124,6 +146,7 @@ class Venta
     {
         try {
             $db = Database::getConnection();
+            Auditoria::asegurarTransaccional($db, ['socios', 'productos', 'ventas']);
             $db->beginTransaction();
 
             $stmtVenta = $db->prepare("SELECT * FROM ventas WHERE id_venta = :id LIMIT 1");
@@ -140,6 +163,15 @@ class Venta
             $cantidad   = floatval($venta['cantidad']);
             $total      = floatval($venta['total']);
 
+            $productoAnterior = null;
+            $socioAnterior = null;
+            if (Auditoria::activada()) {
+                $productoAnterior = Auditoria::instantanea($db, 'productos', $idProducto);
+                $socioAnterior = Auditoria::instantanea($db, 'socios', $idSocio);
+                if ($productoAnterior === null || $socioAnterior === null) {
+                    throw new RuntimeException('Faltan datos de la venta para la auditoría.');
+                }
+            }
             $updSocio = $db->prepare("UPDATE socios SET saldo = saldo + :total WHERE id_socio = :id_socio");
             $updSocio->execute(['total' => $total, 'id_socio' => $idSocio]);
 
@@ -149,6 +181,13 @@ class Venta
             $delVenta = $db->prepare("DELETE FROM ventas WHERE id_venta = :id");
             $delVenta->execute(['id' => $idVenta]);
 
+            if (Auditoria::activada()) {
+                $usuario = Auditoria::usuarioActual();
+                Auditoria::registrar($db, $usuario, 'modificacion', 'socios', $idSocio,
+                    $socioAnterior, Auditoria::instantanea($db, 'socios', $idSocio));
+                Auditoria::registrar($db, $usuario, 'modificacion', 'productos', $idProducto,
+                    $productoAnterior, Auditoria::instantanea($db, 'productos', $idProducto));
+            }
             $db->commit();
             return true;
         } catch (PDOException $e) {
@@ -156,6 +195,12 @@ class Venta
                 $db->rollBack();
             }
             return "Error de base de datos en la reversión: " . $e->getMessage();
+        } catch (RuntimeException $e) {
+            if (isset($db) && $db->inTransaction()) {
+                $db->rollBack();
+            }
+            error_log('No se pudo auditar la anulación (código ' . $e->getCode() . ').');
+            return 'No se ha anulado la venta. Consulta el registro del servidor.';
         }
     }
 

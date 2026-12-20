@@ -64,6 +64,9 @@ foreach (Idioma::OPCIONES as $codigo => $nombre) {
     ob_start();
     (new Controller())->render('sitio/descargas', ['titulo' => Idioma::texto('web_descargas')]);
     $html = ob_get_clean();
+    if (!str_contains($html, '/css/sitio/descargas.css')) {
+        throw new RuntimeException('Falta el estilo de descargas en ' . $codigo);
+    }
     foreach (['en', 'ca', 'de', 'nl'] as $idiomaDescargable) {
         $rutaDescarga = '/descargas/idiomas/GreenPower-CCSM-' . $idiomaDescargable . '.zip';
         if (!str_contains($html, $rutaDescarga . '"')
@@ -71,7 +74,8 @@ foreach (Idioma::OPCIONES as $codigo => $nombre) {
             throw new RuntimeException('Falta el paquete descargable ' . $idiomaDescargable . ' en ' . $codigo);
         }
     }
-    foreach (['tickets', 'facturas', 'informes'] as $pluginDescargable) {
+    foreach (['tickets', 'facturas', 'informes', 'compras', 'alertas_cuotas',
+        'control_inventario', 'auditoria', 'copias_seguridad'] as $pluginDescargable) {
         $rutaDescarga = '/descargas/plugins/GreenPower-CCSM-plugin-' . $pluginDescargable . '.zip';
         if (!str_contains($html, $rutaDescarga . '"')
             || !str_contains($html, $rutaDescarga . '.sha256"')
@@ -79,6 +83,9 @@ foreach (Idioma::OPCIONES as $codigo => $nombre) {
             || !str_contains($html, Idioma::escapar('web_plugin_' . $pluginDescargable))) {
             throw new RuntimeException('Falta el plugin descargable ' . $pluginDescargable . ' en ' . $codigo);
         }
+    }
+    if (substr_count($html, Idioma::escapar('web_plugin_migracion')) !== 3) {
+        throw new RuntimeException('Falta el aviso de migración de los plugins en ' . $codigo);
     }
     ob_start();
     (new Controller())->render('auth/demo', ['titulo' => Idioma::texto('demo_titulo')]);

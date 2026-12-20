@@ -5,6 +5,7 @@
 require_once dirname(dirname(__DIR__)) . '/core/Controller.php';
 require_once dirname(__DIR__) . '/Models/User.php';
 require_once dirname(dirname(__DIR__)) . '/core/Permissions.php';
+require_once dirname(dirname(__DIR__)) . '/core/Auditoria.php';
 
 class AuthController extends Controller
 {
@@ -21,7 +22,8 @@ class AuthController extends Controller
 
         $this->render('auth/login', [
             'titulo' => 'Iniciar Sesión - GreenPower',
-            'error' => $_SESSION['demo_error'] ?? null
+            'error' => $_SESSION['demo_error'] ?? (isset($_GET['auditoria_error'])
+                ? 'Se ha cerrado la sesión, pero no se pudo registrar la salida. Consulta el registro del servidor.' : null)
         ]);
         unset($_SESSION['demo_error']);
     }
@@ -61,6 +63,9 @@ class AuthController extends Controller
             // 🌟 CUENTA DE PRIMER INICIO: solo vale mientras no exista ningún usuario en la base de datos
             if (!(defined('CCSM_DISTRIBUTION') && CCSM_DISTRIBUTION)
                 && $username === 'admin' && $password === 'admin123' && User::count() === 0) {
+                if (!$this->registrarEntrada(1)) {
+                    return;
+                }
                 if (session_status() === PHP_SESSION_ACTIVE) {
                     session_regenerate_id(true);
                 }
@@ -99,6 +104,9 @@ class AuthController extends Controller
                     return;
                 }
 
+                if (!$this->registrarEntrada((int) $user['id_user'])) {
+                    return;
+                }
                 if (session_status() === PHP_SESSION_ACTIVE) {
                     session_regenerate_id(true);
                 }
@@ -117,6 +125,25 @@ class AuthController extends Controller
                     'errorTraducido' => true
                 ]);
             }
+        }
+    }
+
+    private function registrarEntrada(int $usuario): bool
+    {
+        if (!Auditoria::activada()) {
+            return true;
+        }
+        try {
+            Auditoria::registrar(Database::getConnection(), $usuario, 'entrada', 'sesion', null);
+            return true;
+        } catch (PDOException | RuntimeException $e) {
+            error_log('No se pudo registrar el inicio de sesión (código ' . $e->getCode() . ').');
+            http_response_code(503);
+            $this->render('auth/login', [
+                'titulo' => 'Iniciar Sesión - GreenPower',
+                'error' => 'No se pudo registrar el acceso. Consulta el registro del servidor.'
+            ]);
+            return false;
         }
     }
 
@@ -159,6 +186,17 @@ class AuthController extends Controller
             ]);
             return;
         }
+        $falloAuditoria = false;
+        if (Auditoria::activada() && isset($_SESSION['user_id'])) {
+            try {
+                $dbAuditoria = Database::conectarServidor();
+                $dbAuditoria->exec('USE `' . str_replace('`', '``', DB_NAME) . '`');
+                Auditoria::registrar($dbAuditoria, Auditoria::usuarioActual(), 'salida', 'sesion', null);
+            } catch (PDOException | RuntimeException $e) {
+                error_log('No se pudo registrar el cierre de sesión (código ' . $e->getCode() . ').');
+                $falloAuditoria = true;
+            }
+        }
         $_SESSION = [];
         if (ini_get("session.use_cookies")) {
             $params = session_get_cookie_params();
@@ -173,7 +211,7 @@ class AuthController extends Controller
             );
         }
         session_destroy();
-        header('Location: ' . URL_ROOT . '/login');
+        header('Location: ' . URL_ROOT . '/login' . ($falloAuditoria ? '?auditoria_error=1' : ''));
         exit;
     }
 

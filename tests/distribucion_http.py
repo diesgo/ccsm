@@ -80,7 +80,8 @@ def fixture(archive_path=None):
             port = reservation.getsockname()[1]
         with tempfile.TemporaryFile(mode="w+") as log:
             server = subprocess.Popen(
-                ["php", "-S", f"127.0.0.1:{port}", str(router)],
+                ["php", "-d", "opcache.enable=0", "-d", "opcache.enable_cli=0",
+                 "-S", f"127.0.0.1:{port}", str(router)],
                 cwd=directory, stdout=log, stderr=log,
             )
             base = f"http://127.0.0.1:{port}"
@@ -105,14 +106,19 @@ def fixture(archive_path=None):
                 server.wait(timeout=10)
 
 
-def request(client, base, path, data=None):
+def request_bytes(client, base, path, data=None):
     body = urllib.parse.urlencode(data).encode() if data is not None else None
     try:
         response = client.open(base + path, body, timeout=30)
     except urllib.error.HTTPError as error:
         response = error
     with response:
-        return response.status, response.read().decode(), response.url
+        return response.status, response.read(), response.url
+
+
+def request(client, base, path, data=None):
+    status, body, url = request_bytes(client, base, path, data)
+    return status, body.decode(), url
 
 
 def run(prefix, archive_path=None):
@@ -273,6 +279,49 @@ def run(prefix, archive_path=None):
                 $db->exec("INSERT INTO users (nombre, email, username, password, perfil_id, activo)
                     SELECT 'Operador', 'operador@example.invalid', 'operador', password, 2, 1 FROM users
                     WHERE username = 'admin-instalado'");""")
+            for plugin, route in (("alertas_cuotas", "alertas-cuotas"), ("control_inventario", "control-inventario")):
+                assert get("/" + route)[0] == 404
+                assert f'href="{prefix}/{route}"' not in get("/")[1]
+                pack = builder.build_alert_plugin(app.parent / (plugin + ".zip"), 1780272000, plugin)
+                with zipfile.ZipFile(pack) as archive:
+                    for name in archive.namelist():
+                        if name.startswith(f"plugins/{plugin}/") and not name.endswith("/"):
+                            destination = app / name
+                            destination.parent.mkdir(parents=True, exist_ok=True)
+                            destination.write_bytes(archive.read(name))
+                assert f'href="{prefix}/{route}"' in get("/")[1]
+                status, markup, _ = get("/" + route)
+                assert status == 503 and "migración" in markup
+                local_php(f"""$db = Database::conectarServidor(); $db->exec("USE `{database}`");
+                    $db->exec(file_get_contents('plugins/{plugin}/migracion.sql'));""")
+                assert get("/" + route)[0] == 200
+            status, form, _ = get("/alertas-cuotas")
+            token_cuotas = re.search(r'name="csrf" value="([^"]+)"', form)[1]
+            cuota = {"csrf": token_cuotas, "socio_id": "1", "vencimiento": "2099-01-17", "importe": "12.50"}
+            assert get("/alertas-cuotas/guardar", cuota | {"csrf": "incorrecto"})[0] == 403
+            status, markup, _ = get("/alertas-cuotas/guardar", cuota)
+            assert status == 200 and "Socio Ficticio" in markup and "12,50" in markup
+            status, markup, _ = get("/alertas-cuotas/pagar", {"csrf": token_cuotas, "id": "1", "pagado_el": "2020-01-01"})
+            assert status == 200 and "Pagada" in markup
+            status, markup, _ = get("/alertas-cuotas/corregir", cuota | {"id": "1", "importe": "15.00", "pagado_el": ""})
+            assert status == 200 and "Pendiente" in markup and "15,00" in markup
+            status, form, _ = get("/control-inventario")
+            token_inventario = re.search(r'name="csrf" value="([^"]+)"', form)[1]
+            threshold = {"csrf": token_inventario, "producto_id": "1", "umbral": "3"}
+            assert get("/control-inventario/guardar", threshold | {"csrf": "incorrecto"})[0] == 403
+            status, markup, _ = get("/control-inventario/guardar", threshold)
+            assert status == 200 and "Producto ficticio" in markup and "Stock bajo" in markup
+            for plugin, route, table in (("alertas_cuotas", "alertas-cuotas", "plugin_alertas_cuotas"),
+                                         ("control_inventario", "control-inventario", "plugin_control_inventario")):
+                plugin_dir = app / "plugins" / plugin
+                held = app.parent / (plugin + "-retirado")
+                plugin_dir.rename(held)
+                assert get("/" + route)[0] == 404
+                assert f'href="{prefix}/{route}"' not in get("/")[1]
+                assert local_php(f"""$db = Database::conectarServidor(); $db->exec("USE `{database}`");
+                    echo $db->query("SELECT COUNT(*) FROM {table}")->fetchColumn();""") == "1"
+                held.rename(plugin_dir)
+                assert get("/" + route)[0] == 200
             status, form, _ = get("/compras/crear")
             token_compra = re.search(r'name="csrf" value="([^"]+)"', form)[1]
             purchase = {
@@ -300,6 +349,120 @@ def run(prefix, archive_path=None):
             legacy_purchase.unlink()
             legacy_supplier.unlink()
             held_plugin.rename(plugin_dir)
+            audit_pack = builder.build_audit_plugin(app.parent / "auditoria.zip", 1780272000)
+            with zipfile.ZipFile(audit_pack) as archive:
+                for name in archive.namelist():
+                    if name.startswith("plugins/auditoria/") and not name.endswith("/"):
+                        destination = app / name
+                        destination.parent.mkdir(parents=True, exist_ok=True)
+                        destination.write_bytes(archive.read(name))
+            status, markup, _ = get("/auditoria")
+            assert status == 200 and "no está activada" in markup
+            config = app / "config/config.php"
+            original_config = config.read_text()
+            config.write_text(original_config + "\ndefine('CCSM_AUDITORIA_ACTIVA', true);\n")
+            status, markup, _ = get("/auditoria")
+            assert status == 503 and "No se pudo cargar la auditoría" in markup, (status, markup[markup.find('<main'):markup.find('<main') + 700])
+            local_php(f"""$db = Database::conectarServidor(); $db->exec("USE `{database}`");
+                $db->exec(file_get_contents('plugins/auditoria/migracion.sql'));""")
+            assert get("/auditoria")[0] == 200
+            get("/logout")
+            status, markup, _ = get("/login", {"username": "admin-instalado", "password": password})
+            assert status == 200 and "Administración" in markup
+            status, markup, _ = get("/cuotas/actualizar", {"id_cuota": "1", "nombre_cuota": "Prueba", "importe": "5", "activo": "1"})
+            assert status == 200 and "Prueba" in markup
+            status, markup, _ = get("/auditoria")
+            assert status == 200 and "entrada" in markup and "salida" in markup and "cuotas" in markup
+            limited_audit = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
+            assert request(limited_audit, base, prefix + "/login", {"username": "operador", "password": password})[0] == 200
+            assert request(limited_audit, base, prefix + "/auditoria")[0] == 403
+            local_php(f"""$db = Database::conectarServidor(); $db->exec("USE `{database}`");
+                $stmt = $db->prepare("INSERT INTO plugin_auditoria_eventos
+                    (fecha_utc, usuario_id, accion, entidad, cambios) VALUES (UTC_TIMESTAMP(), 1, 'entrada', 'sesion', '{{}}')");
+                for ($i = 0; $i < 50; $i++) $stmt->execute();""")
+            status, markup, _ = get("/auditoria")
+            assert status == 200 and "Página 1 de 2" in markup and f"{prefix}/auditoria?pagina=2#contenido" in markup
+            status, markup, _ = get("/auditoria?pagina=2")
+            assert status == 200 and "Página 2 de 2" in markup and "cuotas" in markup
+            assert get("/auditoria?pagina=invalida")[0] == 400
+            model = app / "plugins/compras/Compra.php"
+            compatible = model.read_text()
+            model.write_text("<?php class Compra {}")
+            assert get("/compras/guardar", purchase)[0] == 503
+            assert get("/")[0] == 200
+            model.write_text(compatible)
+            local_php(f"""$db = Database::conectarServidor(); $db->exec("USE `{database}`");
+                $db->exec("CREATE TRIGGER fallo_auditoria_http BEFORE INSERT ON plugin_auditoria_eventos
+                    FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Fallo de prueba'");""")
+            status, error, _ = get("/cuotas/actualizar", {"id_cuota": "1", "nombre_cuota": "Prueba", "importe": "9", "activo": "1"})
+            assert status == 503 and "No se ha actualizado la cuota" in error
+            assert local_php(f"""$db = Database::conectarServidor(); $db->exec("USE `{database}`");
+                echo $db->query("SELECT importe FROM cuotas WHERE id_cuota = 1")->fetchColumn();""") == "5.00"
+            status, markup, url = get("/logout")
+            assert status == 200 and "auditoria_error=1" in url and "no se pudo registrar la salida" in markup
+            assert get("/login", {"username": "admin-instalado", "password": password})[0] == 503
+            local_php(f"""$db = Database::conectarServidor(); $db->exec("USE `{database}`");
+                $db->exec("DROP TRIGGER fallo_auditoria_http");""")
+            assert get("/login", {"username": "admin-instalado", "password": password})[0] == 200
+            config.write_text(original_config)
+            with tempfile.TemporaryDirectory(prefix="ccsm_backup_http_") as private_storage:
+                config.write_text(original_config + "\ndefine('CCSM_BACKUP_DIR', "
+                               + json.dumps(private_storage) + ");\n")
+                pack = builder.build_backup_plugin(app.parent / "copias-seguridad.zip", 1780272000)
+                with zipfile.ZipFile(pack) as archive:
+                    for name in archive.namelist():
+                        if name.startswith("plugins/copias_seguridad/") and not name.endswith("/"):
+                            destination = app / name
+                            destination.parent.mkdir(parents=True, exist_ok=True)
+                            destination.write_bytes(archive.read(name))
+                assert f'href="{prefix}/copias-seguridad"' in get("/")[1]
+                assert '<option value="copias_seguridad">Copias de seguridad</option>' in get("/configuracion")[1]
+                status, form, _ = get("/copias-seguridad")
+                assert status == 200 and "AES-256" in form and "Detén todas las operaciones" in form
+                token_copias = re.search(r'name="csrf" value="([^"]+)"', form)[1]
+                assert get("/copias-seguridad/crear", {
+                    "csrf": "incorrecto", "contrasena": "Clave-larga-prueba-123456",
+                    "confirmacion": "Clave-larga-prueba-123456", "operaciones_detenidas": "1",
+                })[0] == 403
+                status, form, _ = get("/copias-seguridad/crear", {
+                    "csrf": token_copias, "contrasena": "Clave-larga-prueba-123456",
+                    "confirmacion": "Clave-larga-prueba-123456",
+                })
+                assert status == 200 and "Confirma que has detenido las operaciones" in form
+                assert not list(pathlib.Path(private_storage).glob("ccsm-backup-*.zip"))
+                status, form, _ = get("/copias-seguridad/crear", {
+                    "csrf": token_copias, "contrasena": "Clave-larga-prueba-123456",
+                    "confirmacion": "Clave-larga-prueba-123456", "operaciones_detenidas": "1",
+                })
+                assert status == 200 and "Copia cifrada creada correctamente" in form
+                nombre_copia = re.search(r'(ccsm-backup-[0-9-]+-[a-f0-9]{16}\.zip)', form)[1]
+                status, archivo_copia, _ = request_bytes(
+                    client, base, prefix + "/copias-seguridad/descargar?archivo=" + urllib.parse.quote(nombre_copia)
+                )
+                assert status == 200 and archivo_copia.startswith(b"PK") and b"admin-instalado" not in archivo_copia
+                copia_local = pathlib.Path(private_storage) / "descargada.zip"
+                copia_local.write_bytes(archivo_copia)
+                assert get("/copias-seguridad/descargar?archivo=../" + nombre_copia)[0] == 400
+                visitante_copias = urllib.request.build_opener(
+                    urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar())
+                )
+                assert request(visitante_copias, base, prefix + "/login",
+                               {"username": "operador", "password": password})[0] == 200
+                assert request(visitante_copias, base, prefix + "/copias-seguridad")[0] == 403
+                assert get("/copias-seguridad/eliminar", {
+                    "csrf": "incorrecto", "archivo": nombre_copia, "confirmar_eliminacion": "ELIMINAR",
+                })[0] == 403
+                status, form, _ = get("/copias-seguridad/eliminar", {
+                    "csrf": token_copias, "archivo": nombre_copia, "confirmar_eliminacion": "no",
+                })
+                assert status == 200 and "Escribe ELIMINAR para confirmar" in form
+                assert pathlib.Path(private_storage, nombre_copia).is_file()
+                status, form, _ = get("/copias-seguridad/eliminar", {
+                    "csrf": token_copias, "archivo": nombre_copia, "confirmar_eliminacion": "ELIMINAR",
+                })
+                assert status == 200 and "se ha eliminado" in form
+                assert not list(pathlib.Path(private_storage).glob("ccsm-backup-*.zip"))
+                config.write_text(original_config)
             assert "Proveedor ficticio" in get("/compras")[1]
             assert get("/dispensario/ticket?id=1")[0] == 404
             assert "/dispensario/ticket?id=" not in get("/dispensario")[1]

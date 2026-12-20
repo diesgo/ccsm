@@ -73,7 +73,9 @@ Las traducciones son locales y algunas secciones todavía permanecen en español
 
 2. Sube por FTP los ocho archivos a `public/descargas/idiomas/`, conservando
    sus nombres. Sube también `src/Views/sitio/descargas.php` cuando cambien los
-   enlaces de la página. No subas el ZIP principal ni la configuración local.
+   enlaces de la página, y `public/css/sitio/descargas.css` junto con
+   `src/Views/layout/main.php` cuando cambie el diseño. No subas el ZIP
+   principal ni la configuración local.
 3. Si la raíz web es la carpeta principal de CCSM, comprueba el `.htaccess`
    situado junto a `index.php`, **no** el de `public/`. La regla de recursos
    debe incluir `descargas`:
@@ -89,14 +91,24 @@ Las traducciones son locales y algunas secciones todavía permanecen en español
    los enlaces. Comprueba las sumas de los archivos descargados y que las
    rutas no devuelvan una página HTML de error.
 
-Los plugins de tickets, facturas e informes se publican de forma independiente.
+Los plugins de tickets, facturas, informes, compras con proveedores, alertas
+de cuotas, control de inventario y auditoría se publican de forma independiente.
 Para cada uno, firma el ZIP con la clave privada oficial, verifica la firma y
 la suma `.zip.sha256`, y sube el ZIP, su `.zip.sha256` y su `.zip.sig` por FTP a
 `public/descargas/plugins/`, conservando los nombres generados. Sube también la
 vista de descargas, `src/Controllers/SitioController.php` y los catálogos
-`core/idiomas/*.php` actualizados. Comprueba desde `/descargar` que los tres ZIP
-y sus sumas y firmas se descargan correctamente. Una suma detecta alteraciones, pero no
-demuestra la procedencia; publícalos desde una fuente de confianza.
+`core/idiomas/*.php` actualizados. Comprueba desde `/descargar` que los siete
+ZIP y sus sumas y firmas se descargan correctamente. Una suma detecta
+alteraciones, pero no demuestra la procedencia; publícalos desde una fuente de
+confianza.
+
+Los plugins de compras, alertas de cuotas, control de inventario y auditoría
+requieren una versión compatible de CCSM. Los tres últimos también requieren
+aplicar la migración incluida; la auditoría requiere activación explícita y
+versiones compatibles de los plugins instalados. Para una
+instalación existente, sigue la guía de mantenimiento y conserva los datos y
+controladores anteriores durante la actualización; publicar el paquete no
+actualiza automáticamente las instalaciones existentes.
 
 La clave privada debe permanecer fuera del servidor web y del repositorio.
 Conserva una copia segura: sin ella los nuevos paquetes no podrán instalarse
@@ -154,7 +166,7 @@ Al enviarlo, el instalador:
 
 1. **Borra `public/install.php`** del servidor.
 2. Comprueba que `https://ccsm.dbold.es` carga por HTTPS.
-3. Entra en `https://ccsm.dbold.es/login` con el Administrador Maestro y empieza a dar de alta categorías, productos, cuotas, proveedores, variedades, personal y roles desde la propia aplicación — todo eso arranca vacío a propósito.
+3. Entra en `https://ccsm.dbold.es/login` con el Administrador Maestro y empieza a dar de alta categorías, productos, cuotas, variedades, personal y roles desde la propia aplicación. Para gestionar proveedores, instala primero el plugin de compras y proveedores. Todo arranca vacío a propósito.
 
 ## ¿Necesitas reinstalar desde cero?
 
@@ -202,6 +214,11 @@ inicio de sesión y la gestión de personal no podrán cargar estos permisos.
 Las instalaciones nuevas ya incluyen la tabla en `schema_produccion.sql`.
 
 ## Compras con varios artículos
+
+Esta sección requiere el plugin de compras y proveedores en una instalación
+nueva. Las instalaciones anteriores pueden conservar los controladores
+integrados; consulta la guía de mantenimiento antes de actualizar o instalar
+el plugin.
 
 Para actualizar una instalación existente, haz una copia de seguridad y aplica
 una vez [`migracion_compras_multilinea.sql`](./migracion_compras_multilinea.sql)

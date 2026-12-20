@@ -5,15 +5,54 @@
 Realiza una copia antes de actualizar y con la frecuencia que requiera la
 actividad. Copia de forma coherente:
 
-- Toda la base MariaDB, incluidos usuarios, permisos y catálogos.
+- La base de datos de CCSM, incluidos tablas, datos, índices y relaciones.
 - `public/uploads/`, incluidas fotos de socios y documentos.
 - `config/config.php`, configuración privada, candado `installed.lock` y
   marcador `distribution.php`.
-- La versión de código instalada y `VERSION.json`.
+- La versión del código instalado. `VERSION.json` identifica la versión, pero
+  no sustituye una copia de los archivos de código.
+
+El plugin de copias incluye la base de CCSM, configuración, archivos subidos y
+`VERSION.json`; no exporta las cuentas ni privilegios del servidor MariaDB y
+no incluye el código de la aplicación.
 
 Conserva las copias cifradas fuera del directorio público, limita su acceso
 y define su retención. Prueba la restauración en un entorno aislado.
 Un ZIP de código no es una copia de los datos de la instalación.
+
+### Plugin de copias cifradas
+
+El plugin opcional crea copias manuales desde **Copias de seguridad**. Solo el
+Administrador Maestro puede crearlas, descargarlas o eliminarlas. El archivo
+incluye el volcado SQL de las tablas InnoDB, `config/`, `public/uploads/` y
+`VERSION.json` cuando está disponible. No incluye el código de la aplicación.
+No se ejecuta una restauración desde la web.
+
+1. Detén el uso de la aplicación y confirma que no hay operaciones en curso.
+   La casilla es una confirmación del administrador, no un bloqueo técnico de
+   todas las escrituras. No crees una copia durante la actividad del club.
+2. Introduce y confirma una contraseña aleatoria de al menos 16 caracteres.
+   No se guarda en el servidor; consérvala en un gestor de contraseñas separado.
+3. La aplicación guarda el ZIP fuera del directorio de la aplicación y limita
+   los permisos del directorio a su usuario. Puedes descargarlo y eliminar
+   copias antiguas manualmente. El directorio debe estar fuera del document
+   root y tener espacio suficiente.
+4. El contenido de cada archivo del ZIP se cifra con AES-256. Los nombres de
+   archivo permanecen visibles. Necesitas una herramienta compatible con ZIP
+   WinZip AES, como 7-Zip, para extraerlo; `database.sql` se importa en una base
+   vacía con MariaDB/MySQL. Restaura configuración y archivos en una copia
+   aislada antes de volver a producción. No se puede recuperar una contraseña
+   perdida.
+
+El hosting debe disponer de PHP `zip` con AES-256, PDO MySQL y permisos para
+escribir en una carpeta privada. El volcado SQL se genera con PDO; no requiere
+`mysqldump`. Por defecto se usa una carpeta hermana oculta
+de la raíz de la aplicación. Si esa ubicación está dentro del document root,
+define `CCSM_BACKUP_DIR` en `config/config.php` con una ruta absoluta privada
+fuera del directorio público. La aplicación rechaza ubicaciones dentro de la
+raíz o del document root. El volcado se detiene explícitamente si encuentra
+tablas que no usan InnoDB o vistas, disparadores, rutinas o eventos, para evitar
+ofrecer una copia incompleta.
 
 ## Actualizar una instalación
 
@@ -56,8 +95,8 @@ otra vez.
 
 En la edición independiente, quienes tengan permiso para modificar
 Configuración pueden abrir **Configuración > Instalar o actualizar plugins**.
-Selecciona tickets, facturas, informes o compras y elige el catálogo oficial, o sube
-el ZIP y su archivo `.sig` correspondiente. Solo se aceptan paquetes firmados
+Selecciona el plugin y elige el catálogo oficial si el paquete está publicado,
+o sube el ZIP y su archivo `.sig` correspondiente. Solo se aceptan paquetes firmados
 por la clave pública incorporada a esta versión; los ZIP antiguos sin firma
 deben instalarse manualmente según los apartados siguientes.
 
@@ -80,6 +119,73 @@ con acceso a los datos del servidor: concédelo únicamente a personas de
 confianza. La firma solo protege mientras la clave privada del editor siga
 siendo secreta. La instalación manual sigue disponible si el hosting no
 permite escritura o no tiene las extensiones necesarias.
+
+## Alertas de cuotas y control de inventario
+
+Estos plugins requieren una versión de CCSM que los reconozca. La instalación
+de sus archivos no ejecuta migraciones: antes de usarlos haz una copia de
+seguridad de archivos y base de datos, selecciona la base de datos correcta
+de CCSM en tu administrador de MariaDB e importa `migracion.sql` desde la
+carpeta del plugin. La migración crea solo la tabla propia del plugin y puede
+volverse a aplicar. Verifica los permisos y el funcionamiento después.
+
+Alertas de cuotas registra manualmente vencimientos, importes y fechas de
+pago, y permite corregirlos; avisa 15 días antes y no cobra ni modifica saldos
+o caja. Las correcciones sustituyen los valores anteriores y no generan un
+historial de auditoría. Para consultar
+se necesitan permisos de consulta de socios y de consulta o edición de cuotas;
+para registrar datos, además, el permiso de edición de cuotas.
+
+Control de inventario permite definir y retirar el umbral por producto. Solo
+avisa sobre productos visibles y no cambia las existencias. Necesita permiso
+de consulta o edición de productos para ver la lista y de edición para guardar.
+Los indicadores de la lista general de productos siguen utilizando sus límites
+originales; los umbrales configurables se consultan en este plugin.
+
+Retirar el directorio de un plugin no elimina su tabla. Conserva los registros
+y una copia de seguridad; no borres tablas para desinstalarlo.
+
+## Auditoría de actividad
+
+Este plugin necesita la base compatible con auditoría y las versiones
+compatibles de compras, alertas de cuotas y control de inventario que estén
+instaladas. No se puede activar sobre la versión anterior de la aplicación.
+Haz una copia de archivos y base de datos, detén las operaciones y prueba
+primero la instalación en una copia aislada:
+
+1. Actualiza la base y los plugins instalados a versiones compatibles.
+2. Instala el paquete firmado de auditoría o sube `plugins/auditoria/`
+   completo, incluido `.htaccess`.
+3. En la base de datos correcta importa `plugins/auditoria/migracion.sql`.
+   El instalador de plugins no ejecuta la migración.
+4. Añade `define('CCSM_AUDITORIA_ACTIVA', true);` al archivo PHP privado
+   `config/config.php`, antes de un posible cierre `?>`. Conserva el resto de
+   su contenido. Recarga el código PHP si el servidor utiliza OPcache.
+5. Comprueba el acceso como Administrador Maestro y una operación de prueba;
+   verifica su entrada en **Auditoría de actividad** antes de reanudar el uso.
+
+La auditoría registra altas y cambios de socios, tarifas, vencimientos,
+productos, umbrales, usuarios y compras, así como entradas y salidas de
+sesión. Una dispensación o recarga también registra los cambios afectados en
+socios y productos. No registra operaciones anteriores a la activación,
+intentos de acceso fallidos ni modificaciones directas en la base de datos.
+
+Los valores personales protegidos, imágenes, documentos y contraseñas no se
+guardan en el historial: solo se indica que el campo cambió. Se conservan
+los valores anteriores y nuevos de los demás campos incluidos. El historial
+no se borra automáticamente y solo se muestra al Administrador Maestro.
+Las fechas se almacenan en UTC. Limita también el acceso a la base de datos
+y a sus copias: el historial no es inmutable frente a sus administradores.
+
+Si no es posible registrar una operación de datos, se cancela. Para garantizar
+el rollback, las tablas implicadas deben usar InnoDB. Un fallo de auditoría
+impide iniciar sesión; al cerrar sesión se permite salir y se advierte del
+fallo. Revisa el registro del servidor y no reanudes las operaciones hasta
+resolverlo. Si un plugin instalado no es compatible, actualízalo antes de
+activar la auditoría; sus operaciones auditadas se rechazan hasta actualizarlo.
+Desactivar la constante interrumpe la cobertura. Retirar
+la carpeta del plugin oculta la pantalla, pero no detiene el registro mientras
+la constante siga activada. Ninguna de estas acciones elimina el historial.
 
 ## Añadir o retirar el plugin de compras y proveedores
 

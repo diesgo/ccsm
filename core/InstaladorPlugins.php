@@ -13,6 +13,10 @@ class InstaladorPlugins
         'facturas' => 'FacturaController.php',
         'informes' => 'InformeController.php',
         'compras' => 'CompraController.php',
+        'alertas_cuotas' => 'AlertasCuotasController.php',
+        'control_inventario' => 'ControlInventarioController.php',
+        'auditoria' => 'AuditoriaController.php',
+        'copias_seguridad' => 'CopiasSeguridadController.php',
     ];
 
     public static function nombres(): array
@@ -133,6 +137,28 @@ class InstaladorPlugins
                     'vistas/proveedores/index.php', 'vistas/proveedores/edit.php'] as $archivo) {
                     if (!isset($archivos[$prefijo . $archivo])) {
                         throw new RuntimeException('El paquete de compras está incompleto.');
+                    }
+                }
+            }
+            if (in_array($plugin, ['alertas_cuotas', 'control_inventario'], true)) {
+                $modelo = $plugin === 'alertas_cuotas' ? 'AlertasCuotas.php' : 'ControlInventario.php';
+                foreach ([$modelo, 'index.php', 'migracion.sql'] as $archivo) {
+                    if (!isset($archivos[$prefijo . $archivo])) {
+                        throw new RuntimeException('El paquete del plugin está incompleto.');
+                    }
+                }
+            }
+            if ($plugin === 'auditoria') {
+                foreach (['index.php', 'migracion.sql'] as $archivo) {
+                    if (!isset($archivos[$prefijo . $archivo])) {
+                        throw new RuntimeException('El paquete del plugin está incompleto.');
+                    }
+                }
+            }
+            if ($plugin === 'copias_seguridad') {
+                foreach (['CopiasSeguridad.php', 'index.php'] as $archivo) {
+                    if (!isset($archivos[$prefijo . $archivo])) {
+                        throw new RuntimeException('El paquete de copias de seguridad está incompleto.');
                     }
                 }
             }

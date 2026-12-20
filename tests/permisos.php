@@ -40,6 +40,12 @@ $grupos = Permissions::administrationGroups(['edit_bandeja_contacto' => 1]);
 verificarPermiso(isset($grupos['Control']), 'No se muestra Control a quien solo puede gestionar mensajes.');
 verificarPermiso(count($grupos['Control']) === 1 && $grupos['Control'][0]['url'] === '/contacto/bandeja', 'Se mostraron accesos administrativos no autorizados.');
 
+$grupos = Permissions::administrationGroups(['ver_cuotas' => 1]);
+verificarPermiso(!in_array('/alertas-cuotas', array_column($grupos['Club'] ?? [], 'url'), true), 'Se mostraron cuotas de socios sin permiso de consulta de socios.');
+$grupos = Permissions::administrationGroups(['ver_cuotas' => 1, 'ver_socios' => 1, 'ver_productos' => 1]);
+verificarPermiso(in_array('/alertas-cuotas', array_column($grupos['Club'] ?? [], 'url'), true), 'Falta el acceso autorizado a alertas de cuotas.');
+verificarPermiso(in_array('/control-inventario', array_column($grupos['Inventario'] ?? [], 'url'), true), 'Falta el acceso autorizado al control de inventario.');
+
 $maestro = Permissions::resolve(1, []);
 $permisosMaestroCompletos = count(array_filter($maestro, static function ($valor) {
     return $valor === 1;

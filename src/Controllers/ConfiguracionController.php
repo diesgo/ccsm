@@ -79,7 +79,13 @@ class ConfiguracionController extends Controller {
                 throw new InvalidArgumentException('Selecciona un origen válido.');
             }
             InstaladorPlugins::instalar(ROOT_PATH, $plugin, $archivo, $firma);
-            $_SESSION['plugins_mensaje'] = ['ok' => true, 'texto' => 'Plugin instalado o actualizado correctamente.'];
+            $texto = 'Plugin instalado o actualizado correctamente.';
+            if (in_array($plugin, ['alertas_cuotas', 'control_inventario'], true)) {
+                $texto = 'Archivos del plugin instalados. Antes de usarlo, aplica su migración de base de datos como se indica en la guía de mantenimiento.';
+            } elseif ($plugin === 'auditoria') {
+                $texto = 'Archivos del plugin instalados. Antes de activarlo, aplica su migración y sigue la guía de mantenimiento.';
+            }
+            $_SESSION['plugins_mensaje'] = ['ok' => true, 'texto' => $texto];
         } catch (InvalidArgumentException | RuntimeException $error) {
             error_log('Instalación de plugin: ' . $error->getMessage());
             $_SESSION['plugins_mensaje'] = ['ok' => false, 'texto' => $error->getMessage()];

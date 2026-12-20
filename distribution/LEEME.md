@@ -22,8 +22,10 @@ Dispensario según tus permisos.
 La aplicación recién instalada está en español. Los paquetes de idioma
 opcionales se distribuyen por separado; consulta
 [Mantenimiento](docs/MANTENIMIENTO.md) para añadirlos después.
-Compras y proveedores, tickets, facturas e informes son plugins opcionales;
-consulta la misma guía antes de instalarlos.
+Compras y proveedores, tickets, facturas, informes, auditoría, alertas de
+cuotas, control de inventario y copias de seguridad son plugins opcionales;
+consulta la misma guía antes de instalarlos. El plugin de copias requiere PHP
+ZIP con AES-256 y almacena los archivos cifrados fuera del directorio público.
 
 ## Documentación incluida
 

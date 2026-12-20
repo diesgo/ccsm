@@ -64,6 +64,86 @@ try {
     }
 
     $claves = FirmaPaquetes::generarClaves();
+    foreach (['alertas_cuotas' => 'AlertasCuotas', 'control_inventario' => 'ControlInventario'] as $plugin => $modelo) {
+        comprobarPlugin(in_array($plugin, InstaladorPlugins::nombres(), true), 'Falta el plugin ' . $plugin);
+        $ruta = $raiz . '/' . $plugin . '.zip';
+        $archivo = new ZipArchive();
+        comprobarPlugin($archivo->open($ruta, ZipArchive::CREATE) === true, 'No se pudo preparar el paquete.');
+        foreach (['.htaccess', $modelo . 'Controller.php', $modelo . '.php', 'index.php', 'migracion.sql'] as $nombre) {
+            comprobarPlugin($archivo->addFile(dirname(__DIR__) . '/plugins/' . $plugin . '/' . $nombre, 'plugins/' . $plugin . '/' . $nombre), 'No se pudo añadir un archivo.');
+        }
+        $archivo->close();
+        InstaladorPlugins::instalar($raiz, $plugin, $ruta, FirmaPaquetes::firmar($ruta, $claves['privada']), $claves['publica']);
+        comprobarPlugin(is_file($raiz . '/plugins/' . $plugin . '/migracion.sql'), 'No se instaló la migración.');
+        $incompleto = $raiz . '/' . $plugin . '-incompleto.zip';
+        $archivo = new ZipArchive();
+        comprobarPlugin($archivo->open($incompleto, ZipArchive::CREATE) === true, 'No se pudo preparar el paquete incompleto.');
+        $archivo->addFile(dirname(__DIR__) . '/plugins/' . $plugin . '/.htaccess', 'plugins/' . $plugin . '/.htaccess');
+        $archivo->addFile(dirname(__DIR__) . '/plugins/' . $plugin . '/' . $modelo . 'Controller.php', 'plugins/' . $plugin . '/' . $modelo . 'Controller.php');
+        $archivo->close();
+        try {
+            InstaladorPlugins::instalar($raiz, $plugin, $incompleto, FirmaPaquetes::firmar($incompleto, $claves['privada']), $claves['publica']);
+            throw new RuntimeException('Se aceptó un plugin incompleto.');
+        } catch (RuntimeException $error) {
+            comprobarPlugin(strpos($error->getMessage(), 'plugin está incompleto') !== false, 'Error inesperado para plugin incompleto: ' . $error->getMessage());
+            comprobarPlugin(is_file($raiz . '/plugins/' . $plugin . '/migracion.sql'), 'El paquete incompleto modificó el plugin.');
+        }
+    }
+    comprobarPlugin(in_array('auditoria', InstaladorPlugins::nombres(), true), 'Falta el plugin de auditoría.');
+    $rutaAuditoria = $raiz . '/auditoria.zip';
+    $archivo = new ZipArchive();
+    comprobarPlugin($archivo->open($rutaAuditoria, ZipArchive::CREATE) === true, 'No se pudo preparar auditoría.');
+    foreach (['.htaccess', 'AuditoriaController.php', 'index.php', 'migracion.sql'] as $nombre) {
+        comprobarPlugin($archivo->addFile(dirname(__DIR__) . '/plugins/auditoria/' . $nombre, 'plugins/auditoria/' . $nombre), 'No se pudo añadir auditoría.');
+    }
+    $archivo->close();
+    InstaladorPlugins::instalar($raiz, 'auditoria', $rutaAuditoria,
+        FirmaPaquetes::firmar($rutaAuditoria, $claves['privada']), $claves['publica']);
+    comprobarPlugin(is_file($raiz . '/plugins/auditoria/migracion.sql'), 'No se instaló auditoría.');
+    $incompleto = $raiz . '/auditoria-incompleta.zip';
+    $archivo = new ZipArchive();
+    comprobarPlugin($archivo->open($incompleto, ZipArchive::CREATE) === true, 'No se pudo preparar auditoría incompleta.');
+    foreach (['.htaccess', 'AuditoriaController.php'] as $nombre) {
+        $archivo->addFile(dirname(__DIR__) . '/plugins/auditoria/' . $nombre, 'plugins/auditoria/' . $nombre);
+    }
+    $archivo->close();
+    try {
+        InstaladorPlugins::instalar($raiz, 'auditoria', $incompleto,
+            FirmaPaquetes::firmar($incompleto, $claves['privada']), $claves['publica']);
+        throw new RuntimeException('Se aceptó un plugin de auditoría incompleto.');
+    } catch (RuntimeException $error) {
+        comprobarPlugin(strpos($error->getMessage(), 'plugin está incompleto') !== false, 'Error inesperado en auditoría incompleta: ' . $error->getMessage());
+    }
+    comprobarPlugin(in_array('copias_seguridad', InstaladorPlugins::nombres(), true), 'Falta el plugin de copias de seguridad.');
+    $rutaCopias = $raiz . '/copias-seguridad.zip';
+    $archivo = new ZipArchive();
+    comprobarPlugin($archivo->open($rutaCopias, ZipArchive::CREATE) === true, 'No se pudo preparar copias.');
+    foreach (['.htaccess', 'CopiasSeguridadController.php', 'CopiasSeguridad.php', 'index.php'] as $nombre) {
+        comprobarPlugin($archivo->addFile(dirname(__DIR__) . '/plugins/copias_seguridad/' . $nombre,
+            'plugins/copias_seguridad/' . $nombre), 'No se pudo añadir copias.');
+    }
+    $archivo->close();
+    InstaladorPlugins::instalar($raiz, 'copias_seguridad', $rutaCopias,
+        FirmaPaquetes::firmar($rutaCopias, $claves['privada']), $claves['publica']);
+    comprobarPlugin(is_file($raiz . '/plugins/copias_seguridad/CopiasSeguridad.php'), 'No se instaló el plugin de copias.');
+    $incompleto = $raiz . '/copias-incompleto.zip';
+    $archivo = new ZipArchive();
+    comprobarPlugin($archivo->open($incompleto, ZipArchive::CREATE) === true, 'No se pudo preparar copias incompletas.');
+    foreach (['.htaccess', 'CopiasSeguridadController.php'] as $nombre) {
+        $archivo->addFile(dirname(__DIR__) . '/plugins/copias_seguridad/' . $nombre,
+            'plugins/copias_seguridad/' . $nombre);
+    }
+    $archivo->close();
+    try {
+        InstaladorPlugins::instalar($raiz, 'copias_seguridad', $incompleto,
+            FirmaPaquetes::firmar($incompleto, $claves['privada']), $claves['publica']);
+        throw new RuntimeException('Se aceptó el plugin de copias incompleto.');
+    } catch (RuntimeException $error) {
+        comprobarPlugin(strpos($error->getMessage(), 'copias de seguridad está incompleto') !== false,
+            'Error inesperado en copias incompletas: ' . $error->getMessage());
+        comprobarPlugin(is_file($raiz . '/plugins/copias_seguridad/CopiasSeguridad.php'),
+            'El paquete incompleto modificó el plugin.');
+    }
     comprobarPlugin(in_array('compras', InstaladorPlugins::nombres(), true), 'Falta el plugin de compras.');
     $compras = $raiz . '/compras.zip';
     $archivo = new ZipArchive();

@@ -65,6 +65,11 @@ class SocioController extends Controller
 
             $guardado = Socio::save($data);
             AnaliticaDemo::resultado($guardado);
+            if (!$guardado && Auditoria::activada()) {
+                http_response_code(503);
+                echo 'No se ha guardado el socio. Consulta el registro del servidor.';
+                return;
+            }
             header('Location: ' . URL_ROOT . '/socios');
             exit;
         }

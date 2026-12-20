@@ -12,9 +12,9 @@ $pluginsDistribucion = $pluginsDistribucion ?? false;
 
 <div class="card shadow-sm border-0 rounded-3">
     <div class="card-header bg-white py-3 border-bottom">
-        <h2 class="h5 fw-bold text-dark mb-0 d-flex align-items-center gap-2">
+        <h1 class="h5 fw-bold text-dark mb-0 d-flex align-items-center gap-2">
             <i class="bi bi-gear-widg-set text-success"></i> Opciones del Sistema y Módulos de Caja
-        </h2>
+        </h1>
     </div>
 
     <?php if ($pluginsDistribucion && $puedeEditar): ?>
@@ -22,7 +22,8 @@ $pluginsDistribucion = $pluginsDistribucion ?? false;
         <div class="card-body p-4">
             <h2 id="plugins-titulo" class="h5 fw-bold">Instalar o actualizar plugins</h2>
             <p>Solo se aceptan paquetes firmados por GreenPower. Haz una copia de seguridad antes de actualizar.</p>
-            <p class="text-muted">Requiere PHP con zip y sodium y permisos de escritura en plugins. El catálogo necesita acceso HTTPS saliente.</p>
+            <p class="text-muted">Requiere PHP con zip y sodium y permisos de escritura en plugins. El catálogo necesita acceso HTTPS saliente y solo ofrece paquetes ya publicados.</p>
+            <p>Alertas de cuotas y control de inventario requieren además aplicar manualmente su migración de base de datos; consulta la guía de mantenimiento.</p>
             <?php if ($mensajePlugins !== null): ?>
                 <div class="alert <?php echo $mensajePlugins['ok'] ? 'alert-success' : 'alert-danger'; ?>" role="<?php echo $mensajePlugins['ok'] ? 'status' : 'alert'; ?>"<?php if (!$mensajePlugins['ok']): ?> id="error-plugin" tabindex="-1"<?php endif; ?>><?php echo htmlspecialchars($mensajePlugins['texto'], ENT_QUOTES, 'UTF-8'); ?></div>
                 <?php if (!$mensajePlugins['ok']): ?><script>document.getElementById('error-plugin').focus();</script><?php endif; ?>
@@ -36,8 +37,13 @@ $pluginsDistribucion = $pluginsDistribucion ?? false;
                         <option value="facturas">Facturas</option>
                         <option value="informes">Informes</option>
                         <option value="compras">Compras y proveedores</option>
+                        <option value="alertas_cuotas">Alertas de cuotas</option>
+                        <option value="control_inventario">Control de inventario</option>
+                        <option value="auditoria">Auditoría de actividad</option>
+                        <option value="copias_seguridad">Copias de seguridad</option>
                     </select>
                 </div>
+                <p class="small text-muted">El plugin de copias requiere PHP zip con cifrado AES-256 y una carpeta privada escribible fuera del directorio público.</p>
                 <p class="mb-2">Para instalar desde el catálogo oficial:</p>
                 <button type="submit" class="btn btn-success mb-4" name="origen" value="catalogo" formnovalidate>Instalar desde el catálogo</button>
                 <p class="mb-2" id="archivos-plugin-ayuda">Para subir archivos, selecciona el ZIP y su archivo de firma <code>.sig</code>; ambos son obligatorios:</p>
@@ -61,9 +67,9 @@ $pluginsDistribucion = $pluginsDistribucion ?? false;
         <?php endif; ?>
         <form action="<?php echo URL_ROOT; ?>/configuracion/guardar" method="POST" autocomplete="off">
             <?php if ($ticketDisponible || $facturaDisponible): ?>
-            <h3 class="h6 fw-bold text-secondary text-uppercase border-bottom pb-2 mb-4">
+            <h2 class="h6 fw-bold text-secondary text-uppercase border-bottom pb-2 mb-4">
                 <i class="bi bi-printer me-1"></i> Preferencias de Facturación y Salidas de Impresión
-            </h3>
+            </h2>
             
             <div class="row g-4 mb-4">
                 <?php if ($ticketDisponible): ?>

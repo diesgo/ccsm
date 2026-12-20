@@ -1,6 +1,8 @@
 <?php
 // /src/Models/Socio.php
 
+require_once dirname(__DIR__, 2) . '/core/Auditoria.php';
+
 class Socio
 {
     /**
@@ -75,7 +77,8 @@ class Socio
                     VALUES (:nombre, :apellidos, :genero_id, :card_id, :birth, :pais_id, :cuota_id, :exento, :consumo, :saldo, 1)";
 
             $stmt = $db->prepare($sql);
-            return $stmt->execute([
+            return Auditoria::cambio($db, 'socios', null, static function () use ($stmt, $data): bool {
+                return $stmt->execute([
                 'nombre'    => trim($data['nombre']),
                 'apellidos' => trim($data['apellidos']),
                 'genero_id' => !empty($data['genero_id']) ? intval($data['genero_id']) : 1,
@@ -86,8 +89,10 @@ class Socio
                 'exento'    => intval($data['exento'] ?? 0),
                 'consumo'   => floatval($data['consumo'] ?? 0),
                 'saldo'     => floatval($data['saldo'] ?? 0)
-            ]);
-        } catch (PDOException $e) {
+                ]);
+            });
+        } catch (PDOException | RuntimeException $e) {
+            error_log('No se pudo guardar el socio (código ' . $e->getCode() . ').');
             return false;
         }
     }
@@ -133,7 +138,11 @@ class Socio
                     WHERE id_socio = :id";
 
             $stmt = $db->prepare($sql);
-            return $stmt->execute([
+            return Auditoria::cambio($db, 'socios', (int) $id, static function () use (
+                $stmt, $id, $nombre, $apellidos, $card_id, $activo, $cuota_id, $exento, $saldo,
+                $consumo, $imagen_perfil, $idFront, $idBack, $birth, $genero_id, $pais_id
+            ): bool {
+                return $stmt->execute([
                 'nombre'        => trim($nombre),
                 'apellidos'     => trim($apellidos),
                 'card_id'       => !empty($card_id) ? trim($card_id) : null,
@@ -149,8 +158,10 @@ class Socio
                 'genero_id'     => !empty($genero_id) ? intval($genero_id) : 1,
                 'pais_id'       => !empty($pais_id) ? intval($pais_id) : 1,
                 'id'            => intval($id)
-            ]);
-        } catch (PDOException $e) {
+                ]);
+            });
+        } catch (PDOException | RuntimeException $e) {
+            error_log('No se pudo actualizar el socio (código ' . $e->getCode() . ').');
             return false;
         }
     }

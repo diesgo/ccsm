@@ -30,6 +30,9 @@ $vistaTraducida = $esLogin || in_array($view ?? '', [
     <?php if (($view ?? '') === 'sitio/inicio'): ?>
         <link rel="stylesheet" href="<?php echo URL_ROOT; ?>/css/sitio/inicio.css">
     <?php endif; ?>
+    <?php if (($view ?? '') === 'sitio/descargas'): ?>
+        <link rel="stylesheet" href="<?php echo URL_ROOT; ?>/css/sitio/descargas.css">
+    <?php endif; ?>
     <?php if ($esVistaTpv): ?>
         <link rel="stylesheet" href="<?php echo URL_ROOT; ?>/css/dispensario-tpv.css?v=<?php echo filemtime(ROOT_PATH . '/public/css/dispensario-tpv.css'); ?>">
     <?php endif; ?>

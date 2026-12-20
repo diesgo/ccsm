@@ -39,7 +39,13 @@ class CuotaController extends Controller
             $activo  = isset($_POST['activo']) ? 1 : 0;
 
             if (!empty($nombre)) {
-                AnaliticaDemo::resultado(Cuota::save($nombre, $importe, $activo));
+                $guardada = Cuota::save($nombre, $importe, $activo);
+                AnaliticaDemo::resultado($guardada);
+                if (!$guardada && Auditoria::activada()) {
+                    http_response_code(503);
+                    echo 'No se ha guardado la cuota. Consulta el registro del servidor.';
+                    return;
+                }
             } else {
                 AnaliticaDemo::resultado(false);
             }
@@ -79,7 +85,13 @@ class CuotaController extends Controller
             $activo  = isset($_POST['activo']) ? 1 : 0;
 
             if ($id > 0 && !empty($nombre)) {
-                AnaliticaDemo::resultado(Cuota::update($id, $nombre, $importe, $activo));
+                $guardada = Cuota::update($id, $nombre, $importe, $activo);
+                AnaliticaDemo::resultado($guardada);
+                if (!$guardada && Auditoria::activada()) {
+                    http_response_code(503);
+                    echo 'No se ha actualizado la cuota. Consulta el registro del servidor.';
+                    return;
+                }
             } else {
                 AnaliticaDemo::resultado(false);
             }

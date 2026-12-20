@@ -106,7 +106,7 @@ try {
         }
     }
     foreach (['core/Controller.php', 'core/Idioma.php', 'core/Permissions.php', 'core/PluginTickets.php',
-              'core/PluginFacturas.php', 'core/PluginInformes.php', 'core/PluginCompras.php', 'core/FirmaPaquetes.php',
+              'core/PluginFacturas.php', 'core/PluginInformes.php', 'core/PluginCompras.php', 'core/PluginAlertas.php', 'core/FirmaPaquetes.php',
               'core/InstaladorPlugins.php', 'src/Controllers/ConfiguracionController.php',
               'src/Models/Configuracion.php'] as $archivo) {
         if (!copy(dirname(__DIR__) . '/' . $archivo, $raiz . '/' . $archivo)) {

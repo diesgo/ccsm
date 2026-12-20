@@ -1,7 +1,16 @@
 <?php
 
+$auditoria = dirname(__DIR__, 2) . '/core/Auditoria.php';
+if (is_file($auditoria)) {
+    require_once $auditoria;
+} elseif (defined('CCSM_AUDITORIA_ACTIVA') && CCSM_AUDITORIA_ACTIVA === true) {
+    throw new RuntimeException('Falta el soporte de auditoría de la aplicación.');
+}
+
 class Compra
 {
+    public const VERSION_AUDITORIA = 1;
+
     public static function productos(): array
     {
         return Database::getConnection()->query(
@@ -99,6 +108,9 @@ class Compra
         }
         $lineas = self::validarLineas($entrada);
         $db = Database::getConnection();
+        if (class_exists('Auditoria', false)) {
+            Auditoria::asegurarTransaccional($db, ['compras_albaranes', 'compras', 'productos', 'movimientos_stock']);
+        }
         $db->beginTransaction();
         try {
             $stmt = $db->prepare('SELECT id_proveedor FROM proveedores WHERE id_proveedor = ?');
@@ -124,6 +136,12 @@ class Compra
                 if ((int) $producto['servicio_id'] !== 1 && floor($linea['unidades']) != $linea['unidades']) {
                     throw new InvalidArgumentException('Los artículos por unidades no admiten cantidades fraccionadas.');
                 }
+                if (class_exists('Auditoria', false) && Auditoria::activada()) {
+                    $producto['auditoria'] = Auditoria::instantanea($db, 'productos', (int) $linea['producto_id']);
+                    if ($producto['auditoria'] === null) {
+                        throw new RuntimeException('Falta el producto para la auditoría.');
+                    }
+                }
                 $productos[$linea['producto_id']] = $producto;
             }
             $cabecera = $db->prepare('INSERT INTO compras_albaranes (proveedor_id) VALUES (?)');
@@ -146,15 +164,23 @@ class Compra
                 $id = $linea['producto_id'];
                 $antes = (float) $productos[$id]['dispensario'];
                 $compra->execute([$idAlbaran, $proveedorId, $id, $linea['pcm'], $linea['unidades'], $linea['iva'], $linea['subtotal'], $linea['total'], $fecha]);
+                $idCompra = (int) $db->lastInsertId();
                 $stock->execute([$linea['unidades'], $linea['pcm'], $id]);
                 if ($linea['pvp_nuevo'] !== null) {
                     $pvp->execute([$linea['pvp_nuevo'], $id]);
                 }
                 $movimiento->execute([$proveedorId, $id, $antes, $linea['unidades'], $antes + $linea['unidades'], $linea['pcm'], $fecha]);
+                if (class_exists('Auditoria', false) && Auditoria::activada()) {
+                    $usuario = Auditoria::usuarioActual();
+                    Auditoria::registrar($db, $usuario, 'alta', 'compras', $idCompra, null,
+                        Auditoria::instantanea($db, 'compras', $idCompra));
+                    Auditoria::registrar($db, $usuario, 'modificacion', 'productos', (int) $id,
+                        $productos[$id]['auditoria'], Auditoria::instantanea($db, 'productos', (int) $id));
+                }
             }
             $db->commit();
             return $idAlbaran;
-        } catch (PDOException | InvalidArgumentException $e) {
+        } catch (PDOException | InvalidArgumentException | RuntimeException $e) {
             if ($db->inTransaction()) {
                 $db->rollBack();
             }

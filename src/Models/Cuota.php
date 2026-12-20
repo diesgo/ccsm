@@ -1,6 +1,8 @@
 <?php
 // /src/Models/Cuota.php
 
+require_once dirname(__DIR__, 2) . '/core/Auditoria.php';
+
 class Cuota
 {
     /**
@@ -41,12 +43,15 @@ class Cuota
             $db = Database::getConnection();
             $sql = "INSERT INTO cuotas (nombre_cuota, importe, activo) VALUES (:nombre, :importe, :activo)";
             $stmt = $db->prepare($sql);
-            return $stmt->execute([
-                'nombre'  => trim($nombre),
-                'importe' => floatval($importe),
-                'activo'  => intval($activo)
-            ]);
-        } catch (PDOException $e) {
+            return Auditoria::cambio($db, 'cuotas', null, static function () use ($stmt, $nombre, $importe, $activo): bool {
+                return $stmt->execute([
+                    'nombre'  => trim($nombre),
+                    'importe' => floatval($importe),
+                    'activo'  => intval($activo)
+                ]);
+            });
+        } catch (PDOException | RuntimeException $e) {
+            error_log('No se pudo guardar la cuota (código ' . $e->getCode() . ').');
             return false;
         }
     }
@@ -60,13 +65,16 @@ class Cuota
             $db = Database::getConnection();
             $sql = "UPDATE cuotas SET nombre_cuota = :nombre, importe = :importe, activo = :activo WHERE id_cuota = :id";
             $stmt = $db->prepare($sql);
-            return $stmt->execute([
-                'nombre'  => trim($nombre),
-                'importe' => floatval($importe),
-                'activo'  => intval($activo),
-                'id'      => intval($id)
-            ]);
-        } catch (PDOException $e) {
+            return Auditoria::cambio($db, 'cuotas', (int) $id, static function () use ($stmt, $nombre, $importe, $activo, $id): bool {
+                return $stmt->execute([
+                    'nombre'  => trim($nombre),
+                    'importe' => floatval($importe),
+                    'activo'  => intval($activo),
+                    'id'      => intval($id)
+                ]);
+            });
+        } catch (PDOException | RuntimeException $e) {
+            error_log('No se pudo actualizar la cuota (código ' . $e->getCode() . ').');
             return false;
         }
     }

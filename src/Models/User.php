@@ -1,6 +1,8 @@
 <?php
 // /src/Models/User.php
 
+require_once dirname(__DIR__, 2) . '/core/Auditoria.php';
+
 class User
 {
     //  * Busca un usuario por su nickname de forma inmune a mayúsculas/minúsculas en producción
@@ -84,6 +86,7 @@ class User
 
         $db = Database::getConnection();
         try {
+            Auditoria::asegurarTransaccional($db, ['users', 'user_permission_overrides']);
             $db->beginTransaction();
 
             $sql = "INSERT INTO users (nombre, apellidos, email, username, password, perfil_id, activo) 
@@ -93,9 +96,17 @@ class User
             $stmt->execute($data);
             $userId = (int) $db->lastInsertId();
             self::replacePermissionOverrides($db, $userId, $overrides);
+            if (Auditoria::activada()) {
+                $posterior = self::find($userId);
+                if (!$posterior) {
+                    throw new RuntimeException('No se pudo consultar la cuenta creada para la auditoría.');
+                }
+                $posterior['permisos'] = self::permissionOverrides($userId);
+                Auditoria::registrar($db, Auditoria::usuarioActual(), 'alta', 'usuarios', $userId, null, $posterior);
+            }
             $db->commit();
             return true;
-        } catch (PDOException $e) {
+        } catch (PDOException | RuntimeException $e) {
             if ($db->inTransaction()) {
                 $db->rollBack();
             }
@@ -115,7 +126,18 @@ class User
 
         $db = Database::getConnection();
         try {
+            Auditoria::asegurarTransaccional($db, ['users', 'user_permission_overrides']);
             $db->beginTransaction();
+            $anterior = null;
+            if (Auditoria::activada()) {
+                $consulta = $db->prepare('SELECT * FROM users WHERE id_user = :id FOR UPDATE');
+                $consulta->execute(['id' => $id]);
+                $anterior = $consulta->fetch(PDO::FETCH_ASSOC);
+                if (!$anterior || (int) $id === 1 || (int) $anterior['perfil_id'] === 1) {
+                    throw new RuntimeException('La cuenta ya no se puede modificar.');
+                }
+                $anterior['permisos'] = self::permissionOverrides($id);
+            }
             $sql = "UPDATE users SET 
                         nombre = :nombre, 
                         apellidos = :apellidos, 
@@ -134,9 +156,18 @@ class User
             $stmt = $db->prepare($sql);
             $stmt->execute($data);
             self::replacePermissionOverrides($db, (int) $id, $overrides);
+            if (Auditoria::activada()) {
+                $posterior = self::find($id);
+                if (!$posterior) {
+                    throw new RuntimeException('No se pudo consultar la cuenta modificada para la auditoría.');
+                }
+                $posterior['permisos'] = self::permissionOverrides($id);
+                $accion = (int) $anterior['activo'] === 1 && (int) $posterior['activo'] === 0 ? 'baja' : 'modificacion';
+                Auditoria::registrar($db, Auditoria::usuarioActual(), $accion, 'usuarios', (int) $id, $anterior, $posterior);
+            }
             $db->commit();
             return true;
-        } catch (PDOException $e) {
+        } catch (PDOException | RuntimeException $e) {
             if ($db->inTransaction()) {
                 $db->rollBack();
             }

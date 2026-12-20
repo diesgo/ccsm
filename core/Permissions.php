@@ -2,6 +2,7 @@
 
 require_once __DIR__ . '/PluginInformes.php';
 require_once __DIR__ . '/PluginCompras.php';
+require_once __DIR__ . '/PluginAlertas.php';
 
 class Permissions
 {
@@ -210,6 +211,7 @@ class Permissions
             'Club' => [
                 ['permission' => ['ver_socios', 'crear_socios', 'edit_socios'], 'label' => 'Socios', 'url' => '/socios', 'icon' => 'bi-people'],
                 ['permission' => ['ver_cuotas', 'crear_cuotas', 'edit_cuotas'], 'label' => 'Cuotas', 'url' => '/cuotas', 'icon' => 'bi-wallet2'],
+                ['permission' => ['ver_cuotas', 'edit_cuotas'], 'label' => 'Alertas de cuotas', 'url' => '/alertas-cuotas', 'icon' => 'bi-calendar-event'],
             ],
             'Compras' => [
                 ['permission' => ['ver_compras', 'crear_compras'], 'label' => 'Compras', 'url' => '/compras', 'icon' => 'bi-cart3'],
@@ -217,6 +219,7 @@ class Permissions
             ],
             'Inventario' => [
                 ['permission' => ['ver_productos', 'crear_productos', 'edit_productos'], 'label' => 'Productos', 'url' => '/productos', 'icon' => 'bi-box-seam'],
+                ['permission' => ['ver_productos', 'edit_productos'], 'label' => 'Control de inventario', 'url' => '/control-inventario', 'icon' => 'bi-clipboard-check'],
                 ['permission' => ['ver_categorias', 'crear_categorias', 'edit_categorias'], 'label' => 'Categorías', 'url' => '/categorias', 'icon' => 'bi-tags'],
                 ['permission' => ['ver_variedades', 'crear_variedades', 'edit_variedades'], 'label' => 'Variedades', 'url' => '/variedades', 'icon' => 'bi-flower1'],
             ],
@@ -228,6 +231,21 @@ class Permissions
                 ['permission' => ['ver_configuracion', 'edit_configuracion'], 'label' => 'Configuración', 'url' => '/configuracion', 'icon' => 'bi-gear'],
             ],
         ];
+
+        if ((int) ($_SESSION['perfil_id'] ?? 0) === 1
+            && is_file((defined('ROOT_PATH') ? ROOT_PATH : dirname(__DIR__)) . '/plugins/auditoria/AuditoriaController.php')) {
+            $definitions['Control'][] = [
+                'permission' => ['ver_configuracion'], 'label' => 'Auditoría de actividad',
+                'url' => '/auditoria', 'icon' => 'bi-shield-check',
+            ];
+        }
+        if ((int) ($_SESSION['perfil_id'] ?? 0) === 1
+            && is_file((defined('ROOT_PATH') ? ROOT_PATH : dirname(__DIR__)) . '/plugins/copias_seguridad/CopiasSeguridadController.php')) {
+            $definitions['Control'][] = [
+                'permission' => ['ver_configuracion'], 'label' => 'Copias de seguridad',
+                'url' => '/copias-seguridad', 'icon' => 'bi-archive',
+            ];
+        }
 
         if (!PluginInformes::disponible()
             && !(defined('CCSM_DISTRIBUTION') && CCSM_DISTRIBUTION)
@@ -247,6 +265,13 @@ class Permissions
                     continue;
                 }
                 if ($item['url'] === '/informes' && !PluginInformes::disponible()) {
+                    continue;
+                }
+                if ($item['url'] === '/alertas-cuotas'
+                    && (PluginAlertas::controlador('cuotas') === null || (int) ($permissions['ver_socios'] ?? 0) !== 1)) {
+                    continue;
+                }
+                if ($item['url'] === '/control-inventario' && PluginAlertas::controlador('inventario') === null) {
                     continue;
                 }
                 if (defined('CCSM_DISTRIBUTION') && CCSM_DISTRIBUTION && $item['url'] === '/contacto/bandeja') {

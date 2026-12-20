@@ -68,11 +68,16 @@ ejecución, crea imágenes de sustitución neutras y nunca copia configuración
 local, subidas, sesiones, datos de demostración, herramientas de desarrollo ni
 ajustes de FTP. Junto al ZIP de la aplicación, que solo incluye español, crea
 un ZIP opcional por cada idioma adicional compatible y ZIP independientes para
-los plugins de tickets, facturas, informes y compras con proveedores. La aplicación independiente no
-incluye esas funciones salvo que se instalen sus plugins. Las instalaciones
-existentes que conservan los controladores anteriores mantienen esas funciones.
-Consulta la guía de mantenimiento incluida antes de añadir o eliminar un plugin.
-El catálogo de compras necesita que se publique antes el paquete firmado.
+los plugins de tickets, facturas, informes, compras con proveedores, alertas
+de cuotas, control de inventario, auditoría de actividad y copias de seguridad.
+Alertas, inventario y auditoría necesitan aplicar su migración antes de usarlos;
+la auditoría requiere además activación explícita. El plugin de copias necesita
+PHP ZIP con AES-256 y una carpeta privada fuera de la raíz documental. Consulta
+la guía de mantenimiento. La aplicación independiente no incluye esas funciones
+salvo que se instalen sus plugins. Las instalaciones existentes que conservan los controladores
+anteriores mantienen esas funciones. Consulta la guía de mantenimiento incluida
+antes de añadir o eliminar un plugin. El paquete firmado de compras está
+disponible en el catálogo oficial para instalaciones compatibles.
 El generador escribe manifiestos por archivo, metadatos de construcción para el
 paquete de la aplicación y sumas de comprobación SHA-256 externas.
 Utiliza `--epoch SEGUNDOS` (o `SOURCE_DATE_EPOCH`) para obtener marcas de tiempo
@@ -94,9 +99,14 @@ conocer los requisitos, permisos y precauciones de instalación.
 
 En el sitio oficial, la portada pública está en `/inicio`; el inicio de sesión
 (`/login`), la demo (`/demo`) y las descargas (`/descargar`) están separados.
-La página de descargas enlaza los cuatro ZIP de idioma y sus sumas de
+la página de descargas enlaza los cuatro ZIP de idioma y sus sumas de
 comprobación en `public/descargas/idiomas/`, y los plugins opcionales de
-tickets, facturas e informes con sus firmas en `public/descargas/plugins/`.
+tickets, facturas, informes, compras con proveedores, alertas de cuotas,
+control de inventario, auditoría y copias de seguridad, junto con sus sumas y
+firmas, en `public/descargas/plugins/`. Los plugins de alertas, inventario y
+auditoría requieren una versión compatible y que se aplique la migración
+incluida; la auditoría también requiere activación.
+El plugin de copias cifra el contenido con AES-256 y no incluye restauración web.
 Publicar los paquetes de idioma
 no requiere sustituir el ZIP de la aplicación. Cuando la raíz de la aplicación
 es la raíz documental, su `.htaccess` dirige `/descargas/` a ese directorio;

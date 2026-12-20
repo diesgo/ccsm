@@ -66,6 +66,21 @@ require_once dirname(__DIR__) . '/core/PluginTickets.php';
 require_once dirname(__DIR__) . '/core/PluginFacturas.php';
 require_once dirname(__DIR__) . '/core/PluginInformes.php';
 require_once dirname(__DIR__) . '/core/PluginCompras.php';
+require_once dirname(__DIR__) . '/core/PluginAlertas.php';
+require_once dirname(__DIR__) . '/core/Auditoria.php';
+
+$rutaAuditoria = strtolower(trim(trim((string) ($_GET['url'] ?? '')), '/'));
+if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST'
+    && in_array($rutaAuditoria, ['compras/guardar', 'alertas-cuotas/guardar',
+        'alertas-cuotas/pagar', 'alertas-cuotas/corregir', 'control-inventario/guardar'], true)) {
+    try {
+        Auditoria::comprobarPlugins(ROOT_PATH);
+    } catch (RuntimeException $e) {
+        error_log('Auditoría: ' . $e->getMessage());
+        http_response_code(503);
+        exit('La auditoría requiere actualizar los plugins instalados. Consulta el registro del servidor.');
+    }
+}
 
 if (Demo::activa()) {
     try {
@@ -116,6 +131,43 @@ $router = new Router();
 
 // Módulo de Inicio / Dashboard
 $router->get('', 'HomeController@index');
+$controladorAuditoria = ROOT_PATH . '/plugins/auditoria/AuditoriaController.php';
+if (is_file($controladorAuditoria)) {
+    $router->get('auditoria', static function () use ($controladorAuditoria) {
+        require_once $controladorAuditoria;
+        (new AuditoriaController())->index();
+    });
+}
+$controladorCopias = ROOT_PATH . '/plugins/copias_seguridad/CopiasSeguridadController.php';
+if (is_file($controladorCopias)) {
+    foreach ([['get', 'copias-seguridad', 'index'],
+        ['post', 'copias-seguridad/crear', 'crear'],
+        ['get', 'copias-seguridad/descargar', 'descargar'],
+        ['post', 'copias-seguridad/eliminar', 'eliminar']] as [$metodo, $ruta, $accion]) {
+        $router->$metodo($ruta, static function () use ($controladorCopias, $accion) {
+            require_once $controladorCopias;
+            (new CopiasSeguridadController())->$accion();
+        });
+    }
+}
+$controladorAlertas = PluginAlertas::controlador('cuotas');
+if ($controladorAlertas !== null) {
+    foreach ([['get', 'alertas-cuotas', 'index'], ['post', 'alertas-cuotas/guardar', 'guardar'], ['post', 'alertas-cuotas/pagar', 'pagar'], ['post', 'alertas-cuotas/corregir', 'corregir']] as [$metodo, $ruta, $accion]) {
+        $router->$metodo($ruta, static function () use ($controladorAlertas, $accion) {
+            require_once $controladorAlertas;
+            (new AlertasCuotasController())->$accion();
+        });
+    }
+}
+$controladorInventario = PluginAlertas::controlador('inventario');
+if ($controladorInventario !== null) {
+    foreach ([['get', 'control-inventario', 'index'], ['post', 'control-inventario/guardar', 'guardar']] as [$metodo, $ruta, $accion]) {
+        $router->$metodo($ruta, static function () use ($controladorInventario, $accion) {
+            require_once $controladorInventario;
+            (new ControlInventarioController())->$accion();
+        });
+    }
+}
 $controladorInforme = PluginInformes::controlador();
 if ($controladorInforme !== null) {
     $router->get('informes', static function () use ($controladorInforme) {

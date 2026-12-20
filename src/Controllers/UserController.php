@@ -103,7 +103,9 @@ class UserController extends Controller {
             } else {
                 AnaliticaDemo::resultado(false);
                 $this->renderCreate([
-                    'error' => 'No se pudo guardar la cuenta y sus permisos. Comprueba que la migración de permisos individuales esté aplicada.',
+                    'error' => Auditoria::activada()
+                        ? 'No se pudo guardar la cuenta ni su auditoría. Consulta el registro del servidor.'
+                        : 'No se pudo guardar la cuenta y sus permisos. Comprueba que la migración de permisos individuales esté aplicada.',
                     'formData' => $formData,
                     'permissionOverrides' => $overrides
                 ]);
@@ -186,7 +188,10 @@ class UserController extends Controller {
                 exit;
             } else {
                 AnaliticaDemo::resultado(false);
-                $this->renderEdit($userOriginal, 'No se pudieron guardar la cuenta y sus permisos. Comprueba que la migración de permisos individuales esté aplicada.', $overrides);
+                $error = Auditoria::activada()
+                    ? 'No se pudieron guardar la cuenta ni su auditoría. Consulta el registro del servidor.'
+                    : 'No se pudieron guardar la cuenta y sus permisos. Comprueba que la migración de permisos individuales esté aplicada.';
+                $this->renderEdit($userOriginal, $error, $overrides);
             }
         }
     }

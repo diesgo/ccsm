@@ -2,6 +2,8 @@
 
 //! /src/Models/Producto.php
 
+require_once dirname(__DIR__, 2) . '/core/Auditoria.php';
+
 class Producto
 {
     //* Recupera todos los productos cruzando los datos con sus familias relacionales y tipos de servicio
@@ -119,7 +121,11 @@ class Producto
             $stmt = $db->prepare($sql);
 
             // Ejecutamos asociando de forma exacta los parámetros sanitizados
-            return $stmt->execute([
+            return Auditoria::cambio($db, 'productos', null, static function () use (
+                $stmt, $nombre, $categoria_id, $variedad_id, $pvp, $precio_compra,
+                $impuesto_id, $dispensario, $visible, $imagen
+            ): bool {
+                return $stmt->execute([
                 'producto'     => trim($nombre),
                 'categoria_id' => intval($categoria_id),
                 'variedad_id'  => $variedad_id ? intval($variedad_id) : null,
@@ -129,10 +135,10 @@ class Producto
                 'dispensario'  => floatval($dispensario),
                 'visible'      => intval($visible),
                 'imagen'       => !empty($imagen) ? trim($imagen) : 'default.png'
-            ]);
-        } catch (PDOException $e) {
-            // Si deseas inspeccionar fallos ocultos de MariaDB en caliente, puedes descomentar la línea inferior:
-            // die("Error en el guardado SQL de Productos: " . $e->getMessage());
+                ]);
+            });
+        } catch (PDOException | RuntimeException $e) {
+            error_log('No se pudo guardar el producto (código ' . $e->getCode() . ').');
             return false;
         }
     }
@@ -171,7 +177,11 @@ class Producto
                     WHERE id_producto = :id";
 
             $stmt = $db->prepare($sql);
-            return $stmt->execute([
+            return Auditoria::cambio($db, 'productos', (int) $id, static function () use (
+                $stmt, $id, $nombre, $categoria_id, $variedad_id, $pvp, $precio_compra,
+                $impuesto_id, $dispensario, $visible, $imagen
+            ): bool {
+                return $stmt->execute([
                 'producto'     => trim($nombre),
                 'categoria_id' => intval($categoria_id),
                 'variedad_id'  => $variedad_id ? intval($variedad_id) : null,
@@ -182,8 +192,10 @@ class Producto
                 'visible'      => intval($visible),
                 'imagen'       => !empty($imagen) ? trim($imagen) : 'default.png',
                 'id'           => intval($id)
-            ]);
-        } catch (PDOException $e) {
+                ]);
+            });
+        } catch (PDOException | RuntimeException $e) {
+            error_log('No se pudo actualizar el producto (código ' . $e->getCode() . ').');
             return false;
         }
     }

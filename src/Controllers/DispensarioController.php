@@ -130,18 +130,15 @@ class DispensarioController extends Controller
                 try {
                     $db = Database::getConnection();
 
-                    // 1. Incrementamos el saldo en la tabla de socios
-                    $sql = "UPDATE socios SET saldo = saldo + :importe WHERE id_socio = :id";
-                    $stmt = $db->prepare($sql);
-                    $stmt->execute([
-                        'importe' => $importe,
-                        'id'      => $idSocio
-                    ]);
-
-                    // 2. Consultamos de inmediato el nuevo saldo resultante acumulado
-                    $stmtSaldo = $db->prepare("SELECT saldo FROM socios WHERE id_socio = :id LIMIT 1");
-                    $stmtSaldo->execute(['id' => $idSocio]);
-                    $socioActualizado = $stmtSaldo->fetch(PDO::FETCH_ASSOC);
+                    $socioActualizado = false;
+                    Auditoria::cambio($db, 'socios', $idSocio, static function () use ($db, $importe, $idSocio, &$socioActualizado): bool {
+                        $stmt = $db->prepare("UPDATE socios SET saldo = saldo + :importe WHERE id_socio = :id");
+                        $stmt->execute(['importe' => $importe, 'id' => $idSocio]);
+                        $stmtSaldo = $db->prepare("SELECT saldo FROM socios WHERE id_socio = :id LIMIT 1");
+                        $stmtSaldo->execute(['id' => $idSocio]);
+                        $socioActualizado = $stmtSaldo->fetch(PDO::FETCH_ASSOC);
+                        return true;
+                    });
 
                     $nuevoSaldo = floatval($socioActualizado['saldo'] ?? 0);
                     AnaliticaDemo::resultado($socioActualizado !== false);
@@ -152,9 +149,10 @@ class DispensarioController extends Controller
                         'nuevo_saldo' => $nuevoSaldo
                     ]);
                     exit;
-                } catch (PDOException $e) {
+                } catch (PDOException | RuntimeException $e) {
                     AnaliticaDemo::resultado(false);
-                    echo json_encode(['success' => false, 'message' => Idioma::texto('err_tpv_sql') . ': ' . $e->getMessage()]);
+                    error_log('No se pudo recargar el saldo (código ' . $e->getCode() . ').');
+                    echo json_encode(['success' => false, 'message' => Idioma::texto('err_tpv_sql')]);
                     exit;
                 }
             }

@@ -226,13 +226,16 @@ def write_archive(output, entries, epoch, directories=()):
                 info.compress_type = zipfile.ZIP_DEFLATED
                 archive.writestr(info, entries.get(name, b""))
         os.replace(temporary, output)
+        os.chmod(output, 0o644)
     finally:
         if temporary and temporary.exists():
             temporary.unlink()
     checksum = hashlib.sha256(output.read_bytes()).hexdigest()
-    output.with_suffix(".zip.sha256").write_text(
+    checksum_path = output.with_suffix(".zip.sha256")
+    checksum_path.write_text(
         f"{checksum}  {output.name}\n", encoding="utf-8"
     )
+    os.chmod(checksum_path, 0o644)
     return output
 
 
@@ -363,6 +366,69 @@ def build_purchases_plugin(output, epoch):
     ))
 
 
+def build_alert_plugin(output, epoch, name):
+    models = {
+        "alertas_cuotas": "AlertasCuotas",
+        "control_inventario": "ControlInventario",
+    }
+    model = models[name]
+    directory = f"plugins/{name}/"
+    files = (".htaccess", f"{model}Controller.php", f"{model}.php", "index.php", "migracion.sql")
+    entries = {directory + file: read_source(directory + file) for file in files}
+    entries["LEEME.txt"] = (
+        f"GreenPower CCSM: plugin {name}\n\n"
+        "Requiere una versión de CCSM compatible. Haz una copia de seguridad.\n"
+        f"Sube la carpeta {directory} completa, incluido .htaccess.\n"
+        "Aplica migracion.sql a la base de datos de CCSM antes de usar el plugin.\n"
+        "Consulta la guía de mantenimiento; al retirar el plugin conserva sus datos.\n"
+        "La suma SHA-256 detecta cambios, pero no acredita la procedencia.\n"
+    ).encode()
+    entries["MANIFEST.sha256"] = "".join(
+        f"{hashlib.sha256(data).hexdigest()}  {path}\n"
+        for path, data in sorted(entries.items())
+    ).encode()
+    return write_archive(output, entries, epoch, ("plugins/", directory))
+
+
+def build_audit_plugin(output, epoch):
+    directory = "plugins/auditoria/"
+    files = (".htaccess", "AuditoriaController.php", "index.php", "migracion.sql")
+    entries = {directory + file: read_source(directory + file) for file in files}
+    entries["LEEME.txt"] = (
+        "GreenPower CCSM: plugin de auditoría de actividad\n\n"
+        "Requiere una base compatible y versiones compatibles de los plugins instalados.\n"
+        "Haz una copia de seguridad antes de instalar o actualizar.\n"
+        "Sube esta carpeta completa y aplica migracion.sql a la base de datos.\n"
+        "Sigue la guía de mantenimiento de la base para activar la auditoría.\n"
+        "La suma SHA-256 detecta cambios, pero no acredita la procedencia.\n"
+    ).encode()
+    entries["MANIFEST.sha256"] = "".join(
+        f"{hashlib.sha256(data).hexdigest()}  {path}\n"
+        for path, data in sorted(entries.items())
+    ).encode()
+    return write_archive(output, entries, epoch, ("plugins/", directory))
+
+
+def build_backup_plugin(output, epoch):
+    directory = "plugins/copias_seguridad/"
+    files = (".htaccess", "CopiasSeguridadController.php", "CopiasSeguridad.php", "index.php")
+    entries = {directory + file: read_source(directory + file) for file in files}
+    entries["LEEME.txt"] = (
+        "GreenPower CCSM: plugin de copias de seguridad\n\n"
+        "Requiere una versión compatible, PHP ZipArchive con AES-256 y una carpeta\n"
+        "privada con espacio y permisos de escritura fuera del directorio público.\n"
+        "Haz una copia solo después de detener las operaciones de la aplicación.\n"
+        "El ZIP contiene el volcado de la base de datos, config/, public/uploads/ y\n"
+        "VERSION.json. El contenido se cifra; los nombres internos no. La contraseña\n"
+        "no se almacena. No existe restauración desde la aplicación.\n"
+    ).encode()
+    entries["MANIFEST.sha256"] = "".join(
+        f"{hashlib.sha256(data).hexdigest()}  {path}\n"
+        for path, data in sorted(entries.items())
+    ).encode()
+    return write_archive(output, entries, epoch, ("plugins/", directory))
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", required=True, type=pathlib.Path)
@@ -378,3 +444,7 @@ if __name__ == "__main__":
     print(build_invoice_plugin(args.output.with_name(f"{args.output.stem}-plugin-facturas.zip"), args.epoch))
     print(build_reports_plugin(args.output.with_name(f"{args.output.stem}-plugin-informes.zip"), args.epoch))
     print(build_purchases_plugin(args.output.with_name(f"{args.output.stem}-plugin-compras.zip"), args.epoch))
+    for plugin in ("alertas_cuotas", "control_inventario"):
+        print(build_alert_plugin(args.output.with_name(f"{args.output.stem}-plugin-{plugin}.zip"), args.epoch, plugin))
+    print(build_audit_plugin(args.output.with_name(f"{args.output.stem}-plugin-auditoria.zip"), args.epoch))
+    print(build_backup_plugin(args.output.with_name(f"{args.output.stem}-plugin-copias_seguridad.zip"), args.epoch))

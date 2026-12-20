@@ -86,7 +86,7 @@ class CompraController extends Controller
                 http_response_code(400);
             }
             $this->crear(['error' => $e->getMessage(), 'formData' => $_POST]);
-        } catch (PDOException $e) {
+        } catch (PDOException | RuntimeException $e) {
             AnaliticaDemo::resultado(false);
             error_log('Error al registrar la compra (SQLSTATE ' . $e->getCode() . ').');
             http_response_code(503);
